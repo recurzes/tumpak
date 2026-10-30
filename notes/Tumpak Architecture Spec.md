@@ -1,0 +1,234 @@
+# Project #1: Three-Way Invoice Match Engine
+
+> **TL;DR**
+> Software that reads supplier invoices, checks them against what was ordered and what actually arrived, auto-approves the clean ones, and sends the odd ones to a person with a reason attached.
+>
+> **Domain:** Finance / accounts payable · **Evidence:** Strong · **Difficulty:** Medium (solo)
+
+**How to use this file:** read sections 1–3 first (10 min). Section 4 is your build checklist. Section 5 is the practice scenario, a fictional client talking to you like a real person.
+
+---
+
+## 1. The idea
+
+Picture a very patient clerk who compares **three papers** before paying a supplier:
+
+| Paper | Question it answers | Short name |
+|---|---|---|
+| Purchase order | What did we ask for, and at what price? | **PO** |
+| Goods receipt | What actually showed up at the warehouse? | **GRN** |
+| Supplier invoice | What is the supplier charging us for? | **Invoice** |
+
+If all three agree (within a small allowed difference), pay it. If not, a human looks.
+
+```
+ Invoice (email / PDF) ──┐
+ Purchase order ─────────┼──►  MATCH ENGINE  ──►  ✅ auto-approve
+ Goods receipt ──────────┘          │
+                                    └──────────►  ⚠️ exception queue (with the reason)
+```
+
+Your software is that clerk, running on every invoice, all day, with a written log of every decision.
+
+**Words you'll hear:**
+- **Tolerance:** how far apart the numbers may be and still count as a match (example: price within 2%).
+- **Exception:** an invoice that failed a check and needs a human.
+- **Straight-through rate:** the share of invoices approved with no human touch.
+
+---
+
+## 2. The problem
+
+### The evidence
+- Manual invoice processing costs about **$15–$16 per invoice**, versus about **$3** when automated (IOFM figures, as cited by [DocuClipper](https://docuclipper.com/blog/cost-to-process-an-invoice)).
+- An APQC benchmark has one accounts-payable clerk handling **6,082 invoices a year** manually versus **23,333** when fully automated ([Stampli](https://www.stampli.com/blog/ap-automation/ap-automation-cost/)).
+
+**How far to trust it:** both links are vendor blogs quoting the original IOFM and APQC numbers, so this is secondhand. The direction is well supported. Check the originals before you quote a figure in a portfolio or interview.
+
+### What it looks like day to day (my illustration, not from a source)
+- Invoices arrive by email, paper and chat photos.
+- Someone re-types them into a system.
+- Someone else hunts for the matching PO and receipt.
+- Small mismatches (a unit price off by a few centavos, a short delivery) eat hours.
+- Payment gets late, suppliers get annoyed, month-end gets stressful.
+
+### Who feels it
+- **AP clerks:** repetitive typing and chasing.
+- **Finance manager:** slow close, no visibility.
+- **Suppliers:** late payment.
+
+---
+
+## 3. The solution
+
+### The flow
+1. **Intake:** invoice arrives (email attachment, upload).
+2. **Extract:** OCR + an LLM turns the PDF into fields (vendor, invoice no., date, lines, totals).
+3. **Validate:** check the extracted JSON against a strict schema; reject garbage early.
+4. **Match:** find the PO and goods receipt, run the tolerance rules.
+5. **Decide:** clean match → auto-approve. Anything else → exception queue with a reason code.
+6. **Review:** a person sees invoice and PO side by side, approves or rejects.
+7. **Record:** every step goes into an audit log.
+
+### Design choices (my recommendations)
+| Choice | Pick | Why |
+|---|---|---|
+| Who decides approval? | **Plain code, never the LLM** | Money decisions must be deterministic and testable. The LLM only reads the document. |
+| Extraction | OCR + LLM with a JSON schema, validated by `pydantic` | Handles messy layouts; schema stops bad output. |
+| Email intake | **n8n** | Fast to build, easy to show in a demo. |
+| Core service | **FastAPI + Postgres + ARQ** queue | Simple for one developer, scales fine. |
+| Review UI | React | Side-by-side compare screen. |
+
+### Example tolerance rules (defaults to confirm with the client)
+- Unit price within 2% of the PO price.
+- Quantity billed ≤ quantity received.
+- Invoice total within 1% of the matched total.
+- Same vendor + invoice number never processed twice.
+
+### What makes it "large-scale"
+- **Idempotent ingestion:** the same email twice never creates two invoices.
+- **Per-vendor learning:** vendors with a known quirk get their own tolerance.
+- **Full audit log:** who or what decided, and why.
+- **Multi-tenant:** one deployment, many companies.
+
+### How you'd prove it worked
+Track before/after: **cost per invoice, exception rate, straight-through rate, time from receipt to approval.**
+
+---
+
+## 4. Build plan (one branch = one sitting)
+
+**Progress:** 0 / 14
+
+### Phase A: the brain
+- [ ] **1.** `match_invoice(invoice, po)` with tolerance rules + 20 unit tests on fake data
+- [ ] **2.** Fake data generator: 50 POs, receipts, invoices, ~15% with planted problems
+- [ ] **3.** Postgres schema: vendors, POs, PO lines, receipts, invoices, matches, audit_log
+
+### Phase B: reading documents
+- [ ] **4.** PDF → text → LLM → JSON, validated with `pydantic`
+- [ ] **5.** Field-level accuracy report on 30 sample invoices
+- [ ] **6.** Ingestion queue with an idempotency key (file hash + vendor + invoice no.)
+
+### Phase C: plumbing
+- [ ] **7.** n8n email intake that POSTs to FastAPI
+- [ ] **8.** Matching service wired to the DB, writing result + reason code
+- [ ] **9.** Review-queue API (list, approve, reject)
+
+### Phase D: people-facing
+- [ ] **10.** React review screen: invoice beside PO, approve/reject with a note
+- [ ] **11.** Audit log view + CSV export
+
+### Phase E: make it real
+- [ ] **12.** Per-vendor tolerance overrides
+- [ ] **13.** Metrics page: straight-through rate, exception rate, cost per invoice (before/after)
+- [ ] **14.** README + a 3-minute demo script
+
+### Done when
+- [ ] A batch of 50 fake invoices runs end to end.
+- [ ] Planted errors all land in the exception queue with the right reason.
+- [ ] Re-sending the same invoice changes nothing.
+- [ ] Every decision is in the audit log.
+- [ ] The metrics page shows the before/after story.
+
+---
+
+## 5. Practice scenario: the client calls you
+
+> **Everything below is made up.** The company, the people and every number the rep says are invented. The numbers in section 2 are the only researched ones. Real clients are vague and sometimes wrong, so the rep is too.
+
+### Who's who
+| | |
+|---|---|
+| **Company** | Harana Trading Corp. (fictional), wholesale food and household goods, Davao region |
+| **Size** | ~140 staff, 3 warehouses |
+| **Rep** | Marites Villanueva, Finance Manager |
+| **Her boss** | "Sir Edgar" (owner, signs off on spending) |
+| **Situation** | Month-end keeps slipping. She found your portfolio and messaged you. |
+
+### Message 1: she writes to you (Messenger, Thursday 9:42 pm)
+
+> hi po! sorry for the late message 🙏 i saw your portfolio from a friend of mine, ung sa automations. do you do work for finance stuff? we have a problem with our invoices kasi, sobrang dami na and my team is drowning. di ko alam if what we need is "automation" or just more people hahaha. can we talk? i can do tomorrow after lunch, or sat morning
+
+*(Notice: no details, no budget, a deadline of "soon", and she isn't sure she even needs software.)*
+
+### The call (Friday, 1:15 pm). Her side only, with pauses for you
+
+**Part 1: warm-up**
+
+> "Hello? Hi, can you hear me okay? Sorry, I'm in the office, the aircon is loud. Okay, thank you for taking the call po.
+>
+> So... where do I start. Okay, we're Harana, we distribute groceries and household stuff to sari-sari stores and small groceries. Three warehouses, Davao, Tagum and Digos. I handle finance, I have three people in AP. Jun is my supervisor there, he's been with us since forever."
+
+**[Your turn: ask what a normal day looks like for the AP team.]**
+
+**Part 2: the pain**
+
+> "Okay so, supplier invoices. They come in everywhere. Email, mostly, a shared inbox. But some drivers send photos on Viber, 'Ma'am, eto po ung invoice,' and some are paper that stays at the warehouse until somebody remembers to bring it. Then my team encodes everything into the system. Uh, it's our old ERP, it's from like 2012, I don't even know if the company still exists.
+>
+> And then they have to check if it matches the PO. Most POs are in the system. Pero ung Digos warehouse, they make their own POs in Excel. Don't ask me why.
+>
+> Then the delivery receipt. That's the other problem. The warehouse people encode the receiving only after, like, two, three days. Sometimes a week. So my team can't match anything until then. Or they just approve it kasi nagmamadali na ung supplier. [laughs] I know, I know."
+
+**[Your turn: ask how many invoices a month, and what happens when something doesn't match.]**
+
+**Part 3: numbers (she's guessing)**
+
+> "Volume? Hmm. About three hundred a month? Ah, no wait. That's the normal months. December and before the sale season it's more like... twelve hundred? Jun would know. Let me ask him, hold on... *[muffled]* ...Jun says maybe eight hundred on average. So eight hundred. Okay.
+>
+> How long each takes? I don't know, honestly. Like ten, fifteen minutes? More if something's wrong. And something's wrong a lot. Like, a lot a lot. Prices changed, supplier forgot the discount, they delivered less than they billed..."
+
+**[Your turn: ask what she wants to be different, and how she'd know it worked.]**
+
+**Part 4: the real worry**
+
+> "What I want is... I want the month-end to stop being a nightmare. Last quarter we closed on day twelve and Sir Edgar was not happy. He wants day five. That's the real reason I'm calling you, to be honest.
+>
+> Oh, and we tried something before. A scanning app, an OCR thing, last year. It read 8 as B. It put a supplier's total as 'BO,000'. Jun stopped using it after a week. So when you say AI, he's going to be... skeptical. [laughs] Also Sir Edgar is paranoid about sending our data to, like, ChatGPT or whatever. So I don't know if that's even allowed."
+
+**[Your turn: ask about data rules, who decides, and budget.]**
+
+**Part 5: budget and timing**
+
+> "Budget... ugh, this is the part I hate. I haven't asked Sir Edgar yet. We got a quote from a software company in Manila for their AP module, it was something like ₱1.8 million, and he almost fell off his chair. So, I think he'll want something much smaller. Can you give me a range? Like, if I tell him a number, what number?
+>
+> And timing, ideally yesterday. [laughs] Realistically, can we see something working before the year-end rush? That's about two months."
+
+### What she didn't say (decoder)
+
+| She said | What it probably means | What to ask |
+|---|---|---|
+| "300… no, 1,200… no, 800" | Nobody actually knows the volume | "Can I get three months of invoice counts from the system?" |
+| "Digos makes POs in Excel" | Two PO sources, one messy | "Can I see one of those Excel files?" |
+| "Receiving is encoded 2–3 days late" | **The real blocker.** Matching can't work without receipts | "Could the warehouse encode receipts sooner? Or scan them?" |
+| "They just approve it because the supplier is rushing" | Controls are already being skipped | "How many get approved without a match today?" |
+| "It read 8 as B" | Past failure, trust is low | "Can I test on your worst 30 invoices first, before you decide?" |
+| "Sir Edgar is paranoid about ChatGPT" | Hard constraint on where data can go | "Can I show him exactly what's sent and what's stored?" |
+| "The Manila quote was ₱1.8 million" | The price anchor | "What would a win be worth to him, e.g. day-5 close?" |
+| "Day five" | The real success metric | Write it into the goals |
+
+### Question checklist (tick them as you practice)
+- [ ] How many invoices per month, by month, for the last 6 months?
+- [ ] What fraction arrive by email / chat photo / paper?
+- [ ] Which ERP, and can it export POs and receipts (CSV, API, database)?
+- [ ] Who reads the invoice today, and what do they check?
+- [ ] What counts as an acceptable difference (price, quantity)?
+- [ ] What do you do today when it doesn't match?
+- [ ] Who has final approval authority?
+- [ ] Any rules about sending data to third-party AI services?
+- [ ] What does success look like in numbers (day-5 close)?
+- [ ] Who can give me sample invoices, and by when?
+
+### Message 2: she follows up (Saturday, 8:05 am)
+
+> good morning! sorry si Jun said the receiving thing is "complicated" daw. but he can send 40 sample invoices monday, mixed. i asked Sir Edgar very casually about budget and he said "depende kung ano ma-save natin" 😅 so... that's not a number. can you send a short proposal? one page lang po, hindi technical, kasi ipapakita ko sa kanya
+
+### Your move
+Write the one-page proposal she asked for. Checklist:
+- [ ] Restate her problem in her words (month-end, day 5)
+- [ ] A small first phase with a fixed price and a clear "done" (e.g., match engine + review queue on her 40 samples)
+- [ ] What you need from her (samples, ERP export, a decision on data)
+- [ ] What's *not* included yet (receipt timing, Digos Excel POs) and why
+- [ ] One sentence for Sir Edgar on data safety
+
+**Want to run it live?** Ask me to play Marites in real time and I'll answer in character, including the vague bits.
