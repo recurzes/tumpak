@@ -1,0 +1,33 @@
+name: CI
+
+on: push
+
+jobs:
+  lint-test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: tumpak
+          POSTGRES_PASSWORD: tumpak
+          POSTGRES_DB: tumpak
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U tumpak -d tumpak"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://tumpak:tumpak@localhost:5432/tumpak
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.3.3
+      - run: uv sync --locked
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run pytest
