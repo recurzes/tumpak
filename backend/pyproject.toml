@@ -4,10 +4,13 @@ version = "0.1.0"
 requires-python = ">=3.13"
 dependencies = [
     "alembic",
+    "anthropic>=2.3.0",
     "fastapi",
+    "openai>=3.42.0",
     "psycopg[binary]",
     "pydantic",
     "pydantic-settings",
+    "pymupdf>=2.0",
     "sqlalchemy>=2.1",
     "uvicorn",
 ]
