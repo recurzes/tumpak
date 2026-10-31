@@ -1,0 +1,1146 @@
+[
+  {
+    "receipt_number": "GRN-0001-1",
+    "po_number": "PO-2026-0001",
+    "received_date": "2026-02-18",
+    "lines": [
+      {
+        "sku": "SKU-1001",
+        "quantity": "12"
+      }
+    ]
+  },
+  {
+    "receipt_number": "GRN-0001-2",
+    "po_number": "PO-2026-0001",
+    "received_date": "2026-02-23",
+    "lines": [
+      {
+        "sku": "SKU-1001",
+        "quantity": "55"
+      }
+    ]
+  },
+  {
+    "receipt_number": "GRN-0002-1",
+    "po_number": "PO-2026-0002",
+    "received_date": "2026-02-12",
+    "lines": [
+      {
+        "sku": "SKU-1001",
+        "quantity": "26"
+      }
+    ]
+  },
+  {
+    "receipt_number": "GRN-0002-2",
+    "po_number": "PO-2026-0002",
+    "received_date": "2026-02-18",
+    "lines": [
+      {
+        "sku": "SKU-1001",
+        "quantity": "43"
+      }
+    ]
+  },
+  {
+    "receipt_number": "GRN-0003-1",
+    "po_number": "PO-2026-0003",
+    "received_date": "2026-04-25",
+    "lines": [
+      {
+        "sku": "SKU-4002",
+        "quantity": "11"
+      },
+      {
+        "sku": "SKU-5002",
+        "quantity": "188"
+      }
+    ]
+  },
+  {
+    "receipt_number": "GRN-0004-1",
+    "po_number": "PO-2026-0004",
+    "received_date": "2026-02-27",
+    "lines": [
+      {
+        "sku": "SKU-1004",
+        "quantity": "38"
+      },
+      {
+        "sku": "SKU-1003",
+        "quantity": "20"
+      },
+      {
+        "sku": "SKU-3004",
+        "quantity": "93"
+      }
+    ]
+  },
+  {
+    "receipt_number": "GRN-0004-2",
+    "po_number": "PO-2026-0004",
+    "received_date": "2026-03-04",
+    "lines": [
+      {
+        "sku": "SKU-1004",
+        "quantity": "60"
+      },
+      {
+        "sku": "SKU-1003",
+        "quantity": "1"
+      },
+      {
+        "sku": "SKU-3004",
+        "quantity": "54"
+      }
+    ]
+  },
+  {
+    "receipt_number": "GRN-0005-1",
+    "po_number": "PO-2026-0005",
+    "received_date": "2026-04-18",
+    "lines": [
+      {
+        "sku": "SKU-1002",
+        "quantity": "84"
+      }
+    ]
+  },
+  {
+    "receipt_number": "GRN-0006-1",
+    "po_number": "PO-2026-0006",
+    "received_date": "2026-03-01",
+    "lines": [
+      {
+        "sku": "SKU-4002",
+        "quantity": "63"
+      },
+      {
+        "sku": "SKU-3003",
+        "quantity": "189"
+      },
+      {
+        "sku": "SKU-2001",
+        "quantity": "165"
+      }
+    ]
+  },
+  {
+    "receipt_number": "GRN-0007-1",
+    "po_number": "PO-2026-0007",
+    "received_date": "2026-05-03",
+    "lines": [
+      {
+        "sku": "SKU-3004",
+        "quantity": "24"
+      },
+      {
+        "sku": "SKU-2004",
+        "quantity": "18"
+      },
+      {
+        "sku": "SKU-5001",
+        "quantity": "112"
+      },
+      {
+        "sku": "SKU-2003",
+        "quantity": "26"
+      }
+    ]
+  },
+  {
+    "receipt_number": "GRN-0009-1",
+    "po_number": "PO-2026-0009",
+    "received_date": "2026-01-27",
+    "lines": [
+      {
+        "sku": "SKU-2003",
+        "quantity": "13"
+      },
+      {
+        "sku": "SKU-1005",
+        "quantity": "39"
+      },
+      {
+        "sku": "SKU-4004",
+        "quantity": "120"
+      }
+    ]
+  },
+  {
+    "receipt_number": "GRN-0009-2",
+    "po_number": "PO-2026-0009",
+    "received_date": "2026-02-01",
+    "lines": [
+      {
+        "sku": "SKU-2003",
+        "quantity": "9"
+      },
+      {
+        "sku": "SKU-1005",
+        "quantity": "10"
+      },
+      {
+        "sku": "SKU-4004",
+        "quantity": "64"
+      }
+    ]
+  },
+  {
+    "receipt_number": "GRN-0010-1",
+    "po_number": "PO-2026-0010",
+    "received_date": "2026-02-23",
+    "lines": [
+      {
+        "sku": "SKU-1001",
+        "quantity": "121"
+      },
+      {
+        "sku": "SKU-1004",
+        "quantity": "126"
+      },
+      {
+        "sku": "SKU-5001",
+        "quantity": "194"
+      },
+      {
+        "sku": "SKU-2004",
+        "quantity": "138"
+      },
+      {
+        "sku": "SKU-3002",
+        "quantity": "139"
+      }
+    ]
+  },
+  {
+    "receipt_number": "GRN-0011-1",
+    "po_number": "PO-2026-0011",
+    "received_date": "2026-04-23",
+    "lines": [
+      {
+        "sku": "SKU-3003",
+        "quantity": "93"
+      },
+      {
+        "sku": "SKU-2001",
+        "quantity": "79"
+      }
+    ]
+  },
+  {
+    "receipt_number": "GRN-0011-2",
+    "po_number": "PO-2026-0011",
+    "received_date": "2026-04-25",
+    "lines": [
+      {
+        "sku": "SKU-3003",
+        "quantity": "52"
+      },
+      {
+        "sku": "SKU-2001",
+        "quantity": "84"
+      }
+    ]
+  },
+  {
+    "receipt_number": "GRN-0012-1",
+    "po_number": "PO-2026-0012",
+    "received_date": "2026-04-12",
+    "lines": [
+      {
+        "sku": "SKU-5002",
+        "quantity": "134"
+      },
+      {
+        "sku": "SKU-1003",
+        "quantity": "146"
+      }
+    ]
+  },
+  {
+    "receipt_number": "GRN-0013-1",
+    "po_number": "PO-2026-0013",
+    "received_date": "2026-04-20",
+    "lines": [
+      {
+        "sku": "SKU-4004",
+        "quantity": "196"
+      },
+      {
+        "sku": "SKU-4001",
+        "quantity": "192"
+      },
+      {
+        "sku": "SKU-2002",
+        "quantity": "112"
+      }
+    ]
+  },
+  {
+    "receipt_number": "GRN-0014-1",
+    "po_number": "PO-2026-0014",
+    "received_date": "2026-01-24",
+    "lines": [
+      {
+        "sku": "SKU-2003",
+        "quantity": "96"
+      }
+    ]
+  },
+  {
+    "receipt_number": "GRN-0015-1",
+    "po_number": "PO-2026-0015",
+    "received_date": "2026-02-10",
+    "lines": [
+      {
+        "sku": "SKU-1003",
+        "quantity": "8"
+      }
+    ]
+  },
+  {
+    "receipt_number": "GRN-0015-2",
+    "po_number": "PO-2026-0015",
+    "received_date": "2026-02-13",
+    "lines": [
+      {
+        "sku": "SKU-1003",
+        "quantity": "19"
+      }
+    ]
+  },
+  {
+    "receipt_number": "GRN-0016-1",
+    "po_number": "PO-2026-0016",
+    "received_date": "2026-03-24",
+    "lines": [
+      {
+        "sku": "SKU-5001",
+        "quantity": "111"
+      },
+      {
+        "sku": "SKU-1005",
+        "quantity": "91"
+      }
+    ]
+  },
+  {
+    "receipt_number": "GRN-0016-2",
+    "po_number": "PO-2026-0016",
+    "received_date": "2026-03-28",
+    "lines": [
+      {
+        "sku": "SKU-5001",
+        "quantity": "20"
+      },
+      {
+        "sku": "SKU-1005",
+        "quantity": "40"
+      }
+    ]
+  },
+  {
+    "receipt_number": "GRN-0017-1",
+    "po_number": "PO-2026-0017",
+    "received_date": "2026-04-21",
+    "lines": [
+      {
+        "sku": "SKU-1002",
+        "quantity": "37"
+      },
+      {
+        "sku": "SKU-1004",
+        "quantity": "59"
+      },
+      {
+        "sku": "SKU-5003",
+        "quantity": "147"
+      },
+      {
+        "sku": "SKU-3004",
+        "quantity": "45"
+      }
+    ]
+  },
+  {
+    "receipt_number": "GRN-0018-1",
+    "po_number": "PO-2026-0018",
+    "received_date": "2026-01-20",
+    "lines": [
+      {
+        "sku": "SKU-4002",
+        "quantity": "22"
+      }
+    ]
+  },
+  {
+    "receipt_number": "GRN-0019-1",
+    "po_number": "PO-2026-0019",
+    "received_date": "2026-02-03",
+    "lines": [
+      {
+        "sku": "SKU-4001",
+        "quantity": "111"
+      },
+      {
+        "sku": "SKU-4003",
+        "quantity": "52"
+      }
+    ]
+  },
+  {
+    "receipt_number": "GRN-0020-1",
+    "po_number": "PO-2026-0020",
+    "received_date": "2026-02-08",
+    "lines": [
+      {
+        "sku": "SKU-3001",
+        "quantity": "85"
+      },
+      {
+        "sku": "SKU-4001",
+        "quantity": "24"
+      },
+      {
+        "sku": "SKU-5001",
+        "quantity": "90"
+      },
+      {
+        "sku": "SKU-4003",
+        "quantity": "22"
+      }
+    ]
+  },
+  {
+    "receipt_number": "GRN-0021-1",
+    "po_number": "PO-2026-0021",
+    "received_date": "2026-05-04",
+    "lines": [
+      {
+        "sku": "SKU-4004",
+        "quantity": "56"
+      }
+    ]
+  },
+  {
+    "receipt_number": "GRN-0021-2",
+    "po_number": "PO-2026-0021",
+    "received_date": "2026-05-06",
+    "lines": [
+      {
+        "sku": "SKU-4004",
+        "quantity": "1"
+      }
+    ]
+  },
+  {
+    "receipt_number": "GRN-0022-1",
+    "po_number": "PO-2026-0022",
+    "received_date": "2026-03-31",
+    "lines": [
+      {
+        "sku": "SKU-5002",
+        "quantity": "150"
+      }
+    ]
+  },
+  {
+    "receipt_number": "GRN-0022-2",
+    "po_number": "PO-2026-0022",
+    "received_date": "2026-04-05",
+    "lines": [
+      {
+        "sku": "SKU-5002",
+        "quantity": "12"
+      }
+    ]
+  },
+  {
+    "receipt_number": "GRN-0023-1",
+    "po_number": "PO-2026-0023",
+    "received_date": "2026-03-05",
+    "lines": [
+      {
+        "sku": "SKU-2002",
+        "quantity": "43"
+      },
+      {
+        "sku": "SKU-3002",
+        "quantity": "127"
+      },
+      {
+        "sku": "SKU-2003",
+        "quantity": "28"
+      }
+    ]
+  },
+  {
+    "receipt_number": "GRN-0024-1",
+    "po_number": "PO-2026-0024",
+    "received_date": "2026-03-17",
+    "lines": [
+      {
+        "sku": "SKU-5001",
+        "quantity": "77"
+      }
+    ]
+  },
+  {
+    "receipt_number": "GRN-0025-1",
+    "po_number": "PO-2026-0025",
+    "received_date": "2026-04-09",
+    "lines": [
+      {
+        "sku": "SKU-3001",
+        "quantity": "87"
+      },
+      {
+        "sku": "SKU-2001",
+        "quantity": "12"
+      },
+      {
+        "sku": "SKU-4002",
+        "quantity": "179"
+      }
+    ]
+  },
+  {
+    "receipt_number": "GRN-0026-1",
+    "po_number": "PO-2026-0026",
+    "received_date": "2026-04-04",
+    "lines": [
+      {
+        "sku": "SKU-1005",
+        "quantity": "172"
+      },
+      {
+        "sku": "SKU-2004",
+        "quantity": "139"
+      },
+      {
+        "sku": "SKU-3001",
+        "quantity": "74"
+      },
+      {
+        "sku": "SKU-2002",
+        "quantity": "33"
+      },
+      {
+        "sku": "SKU-3002",
+        "quantity": "80"
+      }
+    ]
+  },
+  {
+    "receipt_number": "GRN-0027-1",
+    "po_number": "PO-2026-0027",
+    "received_date": "2026-03-24",
+    "lines": [
+      {
+        "sku": "SKU-2001",
+        "quantity": "12"
+      },
+      {
+        "sku": "SKU-4002",
+        "quantity": "29"
+      },
+      {
+        "sku": "SKU-5001",
+        "quantity": "149"
+      }
+    ]
+  },
+  {
+    "receipt_number": "GRN-0028-1",
+    "po_number": "PO-2026-0028",
+    "received_date": "2026-05-11",
+    "lines": [
+      {
+        "sku": "SKU-1005",
+        "quantity": "101"
+      },
+      {
+        "sku": "SKU-1002",
+        "quantity": "184"
+      },
+      {
+        "sku": "SKU-3001",
+        "quantity": "180"
+      },
+      {
+        "sku": "SKU-3003",
+        "quantity": "100"
+      }
+    ]
+  },
+  {
+    "receipt_number": "GRN-0029-1",
+    "po_number": "PO-2026-0029",
+    "received_date": "2026-02-02",
+    "lines": [
+      {
+        "sku": "SKU-2001",
+        "quantity": "180"
+      },
+      {
+        "sku": "SKU-4001",
+        "quantity": "14"
+      }
+    ]
+  },
+  {
+    "receipt_number": "GRN-0029-2",
+    "po_number": "PO-2026-0029",
+    "received_date": "2026-02-06",
+    "lines": [
+      {
+        "sku": "SKU-2001",
+        "quantity": "18"
+      },
+      {
+        "sku": "SKU-4001",
+        "quantity": "101"
+      }
+    ]
+  },
+  {
+    "receipt_number": "GRN-0030-1",
+    "po_number": "PO-2026-0030",
+    "received_date": "2026-05-04",
+    "lines": [
+      {
+        "sku": "SKU-2003",
+        "quantity": "68"
+      },
+      {
+        "sku": "SKU-2002",
+        "quantity": "16"
+      },
+      {
+        "sku": "SKU-4002",
+        "quantity": "112"
+      },
+      {
+        "sku": "SKU-3003",
+        "quantity": "81"
+      }
+    ]
+  },
+  {
+    "receipt_number": "GRN-0031-1",
+    "po_number": "PO-2026-0031",
+    "received_date": "2026-02-18",
+    "lines": [
+      {
+        "sku": "SKU-3002",
+        "quantity": "2"
+      },
+      {
+        "sku": "SKU-1001",
+        "quantity": "112"
+      },
+      {
+        "sku": "SKU-1004",
+        "quantity": "1"
+      },
+      {
+        "sku": "SKU-2004",
+        "quantity": "67"
+      },
+      {
+        "sku": "SKU-2001",
+        "quantity": "35"
+      }
+    ]
+  },
+  {
+    "receipt_number": "GRN-0031-2",
+    "po_number": "PO-2026-0031",
+    "received_date": "2026-02-24",
+    "lines": [
+      {
+        "sku": "SKU-3002",
+        "quantity": "17"
+      },
+      {
+        "sku": "SKU-1001",
+        "quantity": "50"
+      },
+      {
+        "sku": "SKU-1004",
+        "quantity": "97"
+      },
+      {
+        "sku": "SKU-2004",
+        "quantity": "54"
+      },
+      {
+        "sku": "SKU-2001",
+        "quantity": "4"
+      }
+    ]
+  },
+  {
+    "receipt_number": "GRN-0032-1",
+    "po_number": "PO-2026-0032",
+    "received_date": "2026-02-26",
+    "lines": [
+      {
+        "sku": "SKU-4001",
+        "quantity": "179"
+      },
+      {
+        "sku": "SKU-1003",
+        "quantity": "194"
+      },
+      {
+        "sku": "SKU-3002",
+        "quantity": "139"
+      }
+    ]
+  },
+  {
+    "receipt_number": "GRN-0033-1",
+    "po_number": "PO-2026-0033",
+    "received_date": "2026-04-06",
+    "lines": [
+      {
+        "sku": "SKU-5001",
+        "quantity": "107"
+      },
+      {
+        "sku": "SKU-1005",
+        "quantity": "167"
+      },
+      {
+        "sku": "SKU-2002",
+        "quantity": "113"
+      }
+    ]
+  },
+  {
+    "receipt_number": "GRN-0034-1",
+    "po_number": "PO-2026-0034",
+    "received_date": "2026-03-23",
+    "lines": [
+      {
+        "sku": "SKU-5003",
+        "quantity": "131"
+      },
+      {
+        "sku": "SKU-3002",
+        "quantity": "178"
+      },
+      {
+        "sku": "SKU-4002",
+        "quantity": "82"
+      },
+      {
+        "sku": "SKU-5001",
+        "quantity": "179"
+      },
+      {
+        "sku": "SKU-4004",
+        "quantity": "33"
+      }
+    ]
+  },
+  {
+    "receipt_number": "GRN-0035-1",
+    "po_number": "PO-2026-0035",
+    "received_date": "2026-03-18",
+    "lines": [
+      {
+        "sku": "SKU-1001",
+        "quantity": "166"
+      },
+      {
+        "sku": "SKU-1002",
+        "quantity": "126"
+      }
+    ]
+  },
+  {
+    "receipt_number": "GRN-0036-1",
+    "po_number": "PO-2026-0036",
+    "received_date": "2026-04-17",
+    "lines": [
+      {
+        "sku": "SKU-3004",
+        "quantity": "118"
+      },
+      {
+        "sku": "SKU-2003",
+        "quantity": "55"
+      },
+      {
+        "sku": "SKU-1005",
+        "quantity": "128"
+      },
+      {
+        "sku": "SKU-1001",
+        "quantity": "152"
+      }
+    ]
+  },
+  {
+    "receipt_number": "GRN-0037-1",
+    "po_number": "PO-2026-0037",
+    "received_date": "2026-03-09",
+    "lines": [
+      {
+        "sku": "SKU-5001",
+        "quantity": "50"
+      },
+      {
+        "sku": "SKU-3002",
+        "quantity": "125"
+      },
+      {
+        "sku": "SKU-4002",
+        "quantity": "73"
+      },
+      {
+        "sku": "SKU-4004",
+        "quantity": "143"
+      },
+      {
+        "sku": "SKU-4001",
+        "quantity": "170"
+      }
+    ]
+  },
+  {
+    "receipt_number": "GRN-0038-1",
+    "po_number": "PO-2026-0038",
+    "received_date": "2026-05-04",
+    "lines": [
+      {
+        "sku": "SKU-2004",
+        "quantity": "148"
+      },
+      {
+        "sku": "SKU-3002",
+        "quantity": "45"
+      }
+    ]
+  },
+  {
+    "receipt_number": "GRN-0039-1",
+    "po_number": "PO-2026-0039",
+    "received_date": "2026-02-21",
+    "lines": [
+      {
+        "sku": "SKU-1003",
+        "quantity": "148"
+      },
+      {
+        "sku": "SKU-4001",
+        "quantity": "116"
+      }
+    ]
+  },
+  {
+    "receipt_number": "GRN-0040-1",
+    "po_number": "PO-2026-0040",
+    "received_date": "2026-02-20",
+    "lines": [
+      {
+        "sku": "SKU-1001",
+        "quantity": "109"
+      },
+      {
+        "sku": "SKU-5002",
+        "quantity": "147"
+      },
+      {
+        "sku": "SKU-3004",
+        "quantity": "134"
+      },
+      {
+        "sku": "SKU-4003",
+        "quantity": "79"
+      },
+      {
+        "sku": "SKU-5003",
+        "quantity": "134"
+      }
+    ]
+  },
+  {
+    "receipt_number": "GRN-0041-1",
+    "po_number": "PO-2026-0041",
+    "received_date": "2026-03-17",
+    "lines": [
+      {
+        "sku": "SKU-4002",
+        "quantity": "16"
+      },
+      {
+        "sku": "SKU-1005",
+        "quantity": "161"
+      }
+    ]
+  },
+  {
+    "receipt_number": "GRN-0042-1",
+    "po_number": "PO-2026-0042",
+    "received_date": "2026-02-10",
+    "lines": [
+      {
+        "sku": "SKU-2001",
+        "quantity": "70"
+      },
+      {
+        "sku": "SKU-1002",
+        "quantity": "7"
+      },
+      {
+        "sku": "SKU-2004",
+        "quantity": "45"
+      },
+      {
+        "sku": "SKU-3004",
+        "quantity": "29"
+      }
+    ]
+  },
+  {
+    "receipt_number": "GRN-0042-2",
+    "po_number": "PO-2026-0042",
+    "received_date": "2026-02-16",
+    "lines": [
+      {
+        "sku": "SKU-2001",
+        "quantity": "56"
+      },
+      {
+        "sku": "SKU-1002",
+        "quantity": "89"
+      },
+      {
+        "sku": "SKU-2004",
+        "quantity": "36"
+      },
+      {
+        "sku": "SKU-3004",
+        "quantity": "45"
+      }
+    ]
+  },
+  {
+    "receipt_number": "GRN-0043-1",
+    "po_number": "PO-2026-0043",
+    "received_date": "2026-02-04",
+    "lines": [
+      {
+        "sku": "SKU-1001",
+        "quantity": "11"
+      }
+    ]
+  },
+  {
+    "receipt_number": "GRN-0043-2",
+    "po_number": "PO-2026-0043",
+    "received_date": "2026-02-05",
+    "lines": [
+      {
+        "sku": "SKU-1001",
+        "quantity": "4"
+      }
+    ]
+  },
+  {
+    "receipt_number": "GRN-0044-1",
+    "po_number": "PO-2026-0044",
+    "received_date": "2026-02-16",
+    "lines": [
+      {
+        "sku": "SKU-2004",
+        "quantity": "37"
+      },
+      {
+        "sku": "SKU-3003",
+        "quantity": "89"
+      },
+      {
+        "sku": "SKU-2001",
+        "quantity": "111"
+      },
+      {
+        "sku": "SKU-1004",
+        "quantity": "29"
+      }
+    ]
+  },
+  {
+    "receipt_number": "GRN-0045-1",
+    "po_number": "PO-2026-0045",
+    "received_date": "2026-01-26",
+    "lines": [
+      {
+        "sku": "SKU-1004",
+        "quantity": "46"
+      },
+      {
+        "sku": "SKU-5002",
+        "quantity": "12"
+      },
+      {
+        "sku": "SKU-1002",
+        "quantity": "134"
+      },
+      {
+        "sku": "SKU-3003",
+        "quantity": "84"
+      },
+      {
+        "sku": "SKU-4001",
+        "quantity": "70"
+      }
+    ]
+  },
+  {
+    "receipt_number": "GRN-0045-2",
+    "po_number": "PO-2026-0045",
+    "received_date": "2026-01-31",
+    "lines": [
+      {
+        "sku": "SKU-1004",
+        "quantity": "93"
+      },
+      {
+        "sku": "SKU-5002",
+        "quantity": "1"
+      },
+      {
+        "sku": "SKU-1002",
+        "quantity": "1"
+      },
+      {
+        "sku": "SKU-3003",
+        "quantity": "36"
+      },
+      {
+        "sku": "SKU-4001",
+        "quantity": "102"
+      }
+    ]
+  },
+  {
+    "receipt_number": "GRN-0046-1",
+    "po_number": "PO-2026-0046",
+    "received_date": "2026-04-30",
+    "lines": [
+      {
+        "sku": "SKU-4001",
+        "quantity": "32"
+      },
+      {
+        "sku": "SKU-5002",
+        "quantity": "125"
+      },
+      {
+        "sku": "SKU-2004",
+        "quantity": "128"
+      },
+      {
+        "sku": "SKU-3002",
+        "quantity": "96"
+      }
+    ]
+  },
+  {
+    "receipt_number": "GRN-0047-1",
+    "po_number": "PO-2026-0047",
+    "received_date": "2026-05-10",
+    "lines": [
+      {
+        "sku": "SKU-2002",
+        "quantity": "162"
+      },
+      {
+        "sku": "SKU-3003",
+        "quantity": "152"
+      },
+      {
+        "sku": "SKU-2004",
+        "quantity": "142"
+      },
+      {
+        "sku": "SKU-3002",
+        "quantity": "31"
+      }
+    ]
+  },
+  {
+    "receipt_number": "GRN-0048-1",
+    "po_number": "PO-2026-0048",
+    "received_date": "2026-02-15",
+    "lines": [
+      {
+        "sku": "SKU-4003",
+        "quantity": "113"
+      },
+      {
+        "sku": "SKU-4002",
+        "quantity": "88"
+      },
+      {
+        "sku": "SKU-1001",
+        "quantity": "131"
+      },
+      {
+        "sku": "SKU-1003",
+        "quantity": "98"
+      }
+    ]
+  },
+  {
+    "receipt_number": "GRN-0049-1",
+    "po_number": "PO-2026-0049",
+    "received_date": "2026-04-20",
+    "lines": [
+      {
+        "sku": "SKU-2004",
+        "quantity": "59"
+      },
+      {
+        "sku": "SKU-3001",
+        "quantity": "40"
+      },
+      {
+        "sku": "SKU-5003",
+        "quantity": "186"
+      },
+      {
+        "sku": "SKU-2003",
+        "quantity": "59"
+      }
+    ]
+  },
+  {
+    "receipt_number": "GRN-0050-1",
+    "po_number": "PO-2026-0050",
+    "received_date": "2026-02-09",
+    "lines": [
+      {
+        "sku": "SKU-2002",
+        "quantity": "68"
+      }
+    ]
+  },
+  {
+    "receipt_number": "GRN-0050-2",
+    "po_number": "PO-2026-0050",
+    "received_date": "2026-02-11",
+    "lines": [
+      {
+        "sku": "SKU-2002",
+        "quantity": "33"
+      }
+    ]
+  }
+]

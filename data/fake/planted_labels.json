@@ -1,0 +1,42 @@
+[
+  {
+    "invoice_number": "INV-0020",
+    "problem": "price over",
+    "reason_code": "PRICE_OVER_TOLERANCE"
+  },
+  {
+    "invoice_number": "INV-0007",
+    "problem": "price over",
+    "reason_code": "PRICE_OVER_TOLERANCE"
+  },
+  {
+    "invoice_number": "INV-0050",
+    "problem": "short delivery",
+    "reason_code": "QTY_OVER_RECEIVED"
+  },
+  {
+    "invoice_number": "INV-0019",
+    "problem": "short delivery",
+    "reason_code": "QTY_OVER_RECEIVED"
+  },
+  {
+    "invoice_number": "INV-0017",
+    "problem": "total off",
+    "reason_code": "TOTAL_OVER_TOLERANCE"
+  },
+  {
+    "invoice_number": "INV-0016",
+    "problem": "total off",
+    "reason_code": "TOTAL_OVER_TOLERANCE"
+  },
+  {
+    "invoice_number": "INV-0010",
+    "problem": "missing PO",
+    "reason_code": "PO_NOT_FOUND"
+  },
+  {
+    "invoice_number": "INV-0008",
+    "problem": "missing receipt",
+    "reason_code": "NO_RECEIPT"
+  }
+]

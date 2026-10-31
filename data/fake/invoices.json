@@ -1,0 +1,1553 @@
+[
+  {
+    "invoice_number": "INV-0001",
+    "vendor_name": "Tatlong Bituin Packaging",
+    "po_number": "PO-2026-0001",
+    "invoice_date": "2026-03-01",
+    "lines": [
+      {
+        "sku": "SKU-1001",
+        "description": "Portland cement 40kg",
+        "quantity": "67",
+        "unit_price": "167.0528",
+        "amount": "11192.54"
+      }
+    ],
+    "subtotal": "11192.54",
+    "tax": "1343.10",
+    "total": "12535.64"
+  },
+  {
+    "invoice_number": "INV-0002",
+    "vendor_name": "Bagong Araw Trading",
+    "po_number": "PO-2026-0002",
+    "invoice_date": "2026-02-24",
+    "lines": [
+      {
+        "sku": "SKU-1001",
+        "description": "Portland cement 40kg",
+        "quantity": "69",
+        "unit_price": "473.9227",
+        "amount": "32700.67"
+      }
+    ],
+    "subtotal": "32700.67",
+    "tax": "3924.08",
+    "total": "36624.75"
+  },
+  {
+    "invoice_number": "INV-0003",
+    "vendor_name": "Tatlong Bituin Packaging",
+    "po_number": "PO-2026-0003",
+    "invoice_date": "2026-04-28",
+    "lines": [
+      {
+        "sku": "SKU-4002",
+        "description": "Thermal receipt roll",
+        "quantity": "11",
+        "unit_price": "183.9319",
+        "amount": "2023.25"
+      },
+      {
+        "sku": "SKU-5002",
+        "description": "Hard hat",
+        "quantity": "188",
+        "unit_price": "404.5146",
+        "amount": "76048.74"
+      }
+    ],
+    "subtotal": "78071.99",
+    "tax": "9368.64",
+    "total": "87440.63"
+  },
+  {
+    "invoice_number": "INV-0004",
+    "vendor_name": "Bagong Araw Trading",
+    "po_number": "PO-2026-0004",
+    "invoice_date": "2026-03-07",
+    "lines": [
+      {
+        "sku": "SKU-1004",
+        "description": "Marine plywood 1/4 in",
+        "quantity": "98",
+        "unit_price": "271.8961",
+        "amount": "26645.82"
+      },
+      {
+        "sku": "SKU-1003",
+        "description": "Coco lumber 2x3x10",
+        "quantity": "21",
+        "unit_price": "435.3935",
+        "amount": "9143.26"
+      },
+      {
+        "sku": "SKU-3004",
+        "description": "Iodized salt 25kg",
+        "quantity": "147",
+        "unit_price": "154.7117",
+        "amount": "22742.62"
+      }
+    ],
+    "subtotal": "58531.70",
+    "tax": "7023.80",
+    "total": "65555.50"
+  },
+  {
+    "invoice_number": "INV-0005",
+    "vendor_name": "Silangan Hardware Supply",
+    "po_number": "PO-2026-0005",
+    "invoice_date": "2026-04-24",
+    "lines": [
+      {
+        "sku": "SKU-1002",
+        "description": "Deformed steel bar 10mm",
+        "quantity": "84",
+        "unit_price": "116.9343",
+        "amount": "9822.48"
+      }
+    ],
+    "subtotal": "9822.48",
+    "tax": "1178.70",
+    "total": "11001.18"
+  },
+  {
+    "invoice_number": "INV-0006",
+    "vendor_name": "Tatlong Bituin Packaging",
+    "po_number": "PO-2026-0006",
+    "invoice_date": "2026-03-03",
+    "lines": [
+      {
+        "sku": "SKU-4002",
+        "description": "Thermal receipt roll",
+        "quantity": "63",
+        "unit_price": "273.9572",
+        "amount": "17259.30"
+      },
+      {
+        "sku": "SKU-3003",
+        "description": "Well-milled rice 25kg",
+        "quantity": "189",
+        "unit_price": "109.8967",
+        "amount": "20770.48"
+      },
+      {
+        "sku": "SKU-2001",
+        "description": "Corrugated carton medium",
+        "quantity": "165",
+        "unit_price": "193.5615",
+        "amount": "31937.65"
+      }
+    ],
+    "subtotal": "69967.43",
+    "tax": "8396.09",
+    "total": "78363.52"
+  },
+  {
+    "invoice_number": "INV-0007",
+    "vendor_name": "Tatlong Bituin Packaging",
+    "po_number": "PO-2026-0007",
+    "invoice_date": "2026-05-08",
+    "lines": [
+      {
+        "sku": "SKU-3004",
+        "description": "Iodized salt 25kg",
+        "quantity": "24",
+        "unit_price": "242.1394",
+        "amount": "5811.35"
+      },
+      {
+        "sku": "SKU-2004",
+        "description": "Wooden pallet",
+        "quantity": "18",
+        "unit_price": "324.0597",
+        "amount": "5833.07"
+      },
+      {
+        "sku": "SKU-5001",
+        "description": "Safety gloves pair",
+        "quantity": "112",
+        "unit_price": "274.5973",
+        "amount": "30754.90"
+      },
+      {
+        "sku": "SKU-2003",
+        "description": "Packing tape 2 in",
+        "quantity": "26",
+        "unit_price": "226.9852",
+        "amount": "5901.62"
+      }
+    ],
+    "subtotal": "48300.94",
+    "tax": "5796.11",
+    "total": "54097.05"
+  },
+  {
+    "invoice_number": "INV-0008",
+    "vendor_name": "Dagat Pacific Foods",
+    "po_number": "PO-2026-0008",
+    "invoice_date": "2026-02-11",
+    "lines": [
+      {
+        "sku": "SKU-4003",
+        "description": "Ballpoint pen box",
+        "quantity": "77",
+        "unit_price": "167.1304",
+        "amount": "12869.04"
+      },
+      {
+        "sku": "SKU-3004",
+        "description": "Iodized salt 25kg",
+        "quantity": "73",
+        "unit_price": "270.4036",
+        "amount": "19739.46"
+      }
+    ],
+    "subtotal": "32608.50",
+    "tax": "3913.02",
+    "total": "36521.52"
+  },
+  {
+    "invoice_number": "INV-0009",
+    "vendor_name": "Dagat Pacific Foods",
+    "po_number": "PO-2026-0009",
+    "invoice_date": "2026-02-05",
+    "lines": [
+      {
+        "sku": "SKU-2003",
+        "description": "Packing tape 2 in",
+        "quantity": "22",
+        "unit_price": "141.9803",
+        "amount": "3123.57"
+      },
+      {
+        "sku": "SKU-1005",
+        "description": "Common wire nail 2 in",
+        "quantity": "49",
+        "unit_price": "184.2026",
+        "amount": "9025.93"
+      },
+      {
+        "sku": "SKU-4004",
+        "description": "Toner cartridge",
+        "quantity": "184",
+        "unit_price": "404.1334",
+        "amount": "74360.55"
+      }
+    ],
+    "subtotal": "86510.05",
+    "tax": "10381.21",
+    "total": "96891.26"
+  },
+  {
+    "invoice_number": "INV-0010",
+    "vendor_name": "Bagong Araw Trading",
+    "po_number": "PO-9999-0010",
+    "invoice_date": "2026-02-26",
+    "lines": [
+      {
+        "sku": "SKU-1001",
+        "description": "Portland cement 40kg",
+        "quantity": "121",
+        "unit_price": "182.6723",
+        "amount": "22103.35"
+      },
+      {
+        "sku": "SKU-1004",
+        "description": "Marine plywood 1/4 in",
+        "quantity": "126",
+        "unit_price": "52.7223",
+        "amount": "6643.01"
+      },
+      {
+        "sku": "SKU-5001",
+        "description": "Safety gloves pair",
+        "quantity": "194",
+        "unit_price": "270.9467",
+        "amount": "52563.66"
+      },
+      {
+        "sku": "SKU-2004",
+        "description": "Wooden pallet",
+        "quantity": "138",
+        "unit_price": "199.8640",
+        "amount": "27581.23"
+      },
+      {
+        "sku": "SKU-3002",
+        "description": "Refined sugar 50kg",
+        "quantity": "139",
+        "unit_price": "139.2638",
+        "amount": "19357.67"
+      }
+    ],
+    "subtotal": "128248.92",
+    "tax": "15389.87",
+    "total": "143638.79"
+  },
+  {
+    "invoice_number": "INV-0011",
+    "vendor_name": "Kawayan Office Depot",
+    "po_number": "PO-2026-0011",
+    "invoice_date": "2026-04-25",
+    "lines": [
+      {
+        "sku": "SKU-3003",
+        "description": "Well-milled rice 25kg",
+        "quantity": "145",
+        "unit_price": "50.4797",
+        "amount": "7319.56"
+      },
+      {
+        "sku": "SKU-2001",
+        "description": "Corrugated carton medium",
+        "quantity": "163",
+        "unit_price": "321.9218",
+        "amount": "52473.25"
+      }
+    ],
+    "subtotal": "59792.81",
+    "tax": "7175.14",
+    "total": "66967.95"
+  },
+  {
+    "invoice_number": "INV-0012",
+    "vendor_name": "Bagong Araw Trading",
+    "po_number": "PO-2026-0012",
+    "invoice_date": "2026-04-14",
+    "lines": [
+      {
+        "sku": "SKU-5002",
+        "description": "Hard hat",
+        "quantity": "134",
+        "unit_price": "108.0596",
+        "amount": "14479.99"
+      },
+      {
+        "sku": "SKU-1003",
+        "description": "Coco lumber 2x3x10",
+        "quantity": "146",
+        "unit_price": "155.4955",
+        "amount": "22702.34"
+      }
+    ],
+    "subtotal": "37182.33",
+    "tax": "4461.88",
+    "total": "41644.21"
+  },
+  {
+    "invoice_number": "INV-0013",
+    "vendor_name": "Kawayan Office Depot",
+    "po_number": "PO-2026-0013",
+    "invoice_date": "2026-04-27",
+    "lines": [
+      {
+        "sku": "SKU-4004",
+        "description": "Toner cartridge",
+        "quantity": "196",
+        "unit_price": "218.7377",
+        "amount": "42872.59"
+      },
+      {
+        "sku": "SKU-4001",
+        "description": "Bond paper A4 ream",
+        "quantity": "192",
+        "unit_price": "311.4865",
+        "amount": "59805.41"
+      },
+      {
+        "sku": "SKU-2002",
+        "description": "Stretch film 500mm",
+        "quantity": "112",
+        "unit_price": "363.2478",
+        "amount": "40683.75"
+      }
+    ],
+    "subtotal": "143361.75",
+    "tax": "17203.41",
+    "total": "160565.16"
+  },
+  {
+    "invoice_number": "INV-0014",
+    "vendor_name": "Silangan Hardware Supply",
+    "po_number": "PO-2026-0014",
+    "invoice_date": "2026-01-27",
+    "lines": [
+      {
+        "sku": "SKU-2003",
+        "description": "Packing tape 2 in",
+        "quantity": "96",
+        "unit_price": "67.6448",
+        "amount": "6493.90"
+      }
+    ],
+    "subtotal": "6493.90",
+    "tax": "779.27",
+    "total": "7273.17"
+  },
+  {
+    "invoice_number": "INV-0015",
+    "vendor_name": "Bagong Araw Trading",
+    "po_number": "PO-2026-0015",
+    "invoice_date": "2026-02-20",
+    "lines": [
+      {
+        "sku": "SKU-1003",
+        "description": "Coco lumber 2x3x10",
+        "quantity": "27",
+        "unit_price": "76.3510",
+        "amount": "2061.48"
+      }
+    ],
+    "subtotal": "2061.48",
+    "tax": "247.38",
+    "total": "2308.86"
+  },
+  {
+    "invoice_number": "INV-0016",
+    "vendor_name": "Kawayan Office Depot",
+    "po_number": "PO-2026-0016",
+    "invoice_date": "2026-04-03",
+    "lines": [
+      {
+        "sku": "SKU-5001",
+        "description": "Safety gloves pair",
+        "quantity": "131",
+        "unit_price": "257.6484",
+        "amount": "33751.94"
+      },
+      {
+        "sku": "SKU-1005",
+        "description": "Common wire nail 2 in",
+        "quantity": "131",
+        "unit_price": "397.3386",
+        "amount": "52051.36"
+      }
+    ],
+    "subtotal": "85803.30",
+    "tax": "10296.40",
+    "total": "96099.70"
+  },
+  {
+    "invoice_number": "INV-0017",
+    "vendor_name": "Tatlong Bituin Packaging",
+    "po_number": "PO-2026-0017",
+    "invoice_date": "2026-04-24",
+    "lines": [
+      {
+        "sku": "SKU-1002",
+        "description": "Deformed steel bar 10mm",
+        "quantity": "37",
+        "unit_price": "262.4668",
+        "amount": "9711.27"
+      },
+      {
+        "sku": "SKU-1004",
+        "description": "Marine plywood 1/4 in",
+        "quantity": "59",
+        "unit_price": "212.7021",
+        "amount": "12549.42"
+      },
+      {
+        "sku": "SKU-5003",
+        "description": "Reflective vest",
+        "quantity": "147",
+        "unit_price": "432.7192",
+        "amount": "63609.72"
+      },
+      {
+        "sku": "SKU-3004",
+        "description": "Iodized salt 25kg",
+        "quantity": "45",
+        "unit_price": "409.9584",
+        "amount": "18448.13"
+      }
+    ],
+    "subtotal": "104318.54",
+    "tax": "12518.22",
+    "total": "116836.76"
+  },
+  {
+    "invoice_number": "INV-0018",
+    "vendor_name": "Kawayan Office Depot",
+    "po_number": "PO-2026-0018",
+    "invoice_date": "2026-01-23",
+    "lines": [
+      {
+        "sku": "SKU-4002",
+        "description": "Thermal receipt roll",
+        "quantity": "22",
+        "unit_price": "62.3797",
+        "amount": "1372.35"
+      }
+    ],
+    "subtotal": "1372.35",
+    "tax": "164.68",
+    "total": "1537.03"
+  },
+  {
+    "invoice_number": "INV-0019",
+    "vendor_name": "Dagat Pacific Foods",
+    "po_number": "PO-2026-0019",
+    "invoice_date": "2026-02-07",
+    "lines": [
+      {
+        "sku": "SKU-4001",
+        "description": "Bond paper A4 ream",
+        "quantity": "112",
+        "unit_price": "99.1869",
+        "amount": "11108.93"
+      },
+      {
+        "sku": "SKU-4003",
+        "description": "Ballpoint pen box",
+        "quantity": "52",
+        "unit_price": "367.9056",
+        "amount": "19131.09"
+      }
+    ],
+    "subtotal": "30240.02",
+    "tax": "3628.80",
+    "total": "33868.82"
+  },
+  {
+    "invoice_number": "INV-0020",
+    "vendor_name": "Silangan Hardware Supply",
+    "po_number": "PO-2026-0020",
+    "invoice_date": "2026-02-10",
+    "lines": [
+      {
+        "sku": "SKU-3001",
+        "description": "Cooking oil 17kg",
+        "quantity": "85",
+        "unit_price": "232.6207",
+        "amount": "19772.76"
+      },
+      {
+        "sku": "SKU-4001",
+        "description": "Bond paper A4 ream",
+        "quantity": "24",
+        "unit_price": "104.1689",
+        "amount": "2500.05"
+      },
+      {
+        "sku": "SKU-5001",
+        "description": "Safety gloves pair",
+        "quantity": "90",
+        "unit_price": "97.9537",
+        "amount": "8815.83"
+      },
+      {
+        "sku": "SKU-4003",
+        "description": "Ballpoint pen box",
+        "quantity": "22",
+        "unit_price": "449.9591",
+        "amount": "9899.10"
+      }
+    ],
+    "subtotal": "40987.74",
+    "tax": "4918.53",
+    "total": "45906.27"
+  },
+  {
+    "invoice_number": "INV-0021",
+    "vendor_name": "Bagong Araw Trading",
+    "po_number": "PO-2026-0021",
+    "invoice_date": "2026-05-12",
+    "lines": [
+      {
+        "sku": "SKU-4004",
+        "description": "Toner cartridge",
+        "quantity": "57",
+        "unit_price": "107.4798",
+        "amount": "6126.35"
+      }
+    ],
+    "subtotal": "6126.35",
+    "tax": "735.16",
+    "total": "6861.51"
+  },
+  {
+    "invoice_number": "INV-0022",
+    "vendor_name": "Silangan Hardware Supply",
+    "po_number": "PO-2026-0022",
+    "invoice_date": "2026-04-10",
+    "lines": [
+      {
+        "sku": "SKU-5002",
+        "description": "Hard hat",
+        "quantity": "162",
+        "unit_price": "83.3377",
+        "amount": "13500.71"
+      }
+    ],
+    "subtotal": "13500.71",
+    "tax": "1620.09",
+    "total": "15120.80"
+  },
+  {
+    "invoice_number": "INV-0023",
+    "vendor_name": "Tatlong Bituin Packaging",
+    "po_number": "PO-2026-0023",
+    "invoice_date": "2026-03-06",
+    "lines": [
+      {
+        "sku": "SKU-2002",
+        "description": "Stretch film 500mm",
+        "quantity": "43",
+        "unit_price": "301.6557",
+        "amount": "12971.20"
+      },
+      {
+        "sku": "SKU-3002",
+        "description": "Refined sugar 50kg",
+        "quantity": "127",
+        "unit_price": "315.2286",
+        "amount": "40034.03"
+      },
+      {
+        "sku": "SKU-2003",
+        "description": "Packing tape 2 in",
+        "quantity": "28",
+        "unit_price": "57.8143",
+        "amount": "1618.80"
+      }
+    ],
+    "subtotal": "54624.03",
+    "tax": "6554.88",
+    "total": "61178.91"
+  },
+  {
+    "invoice_number": "INV-0024",
+    "vendor_name": "Silangan Hardware Supply",
+    "po_number": "PO-2026-0024",
+    "invoice_date": "2026-03-20",
+    "lines": [
+      {
+        "sku": "SKU-5001",
+        "description": "Safety gloves pair",
+        "quantity": "77",
+        "unit_price": "161.1126",
+        "amount": "12405.67"
+      }
+    ],
+    "subtotal": "12405.67",
+    "tax": "1488.68",
+    "total": "13894.35"
+  },
+  {
+    "invoice_number": "INV-0025",
+    "vendor_name": "Kawayan Office Depot",
+    "po_number": "PO-2026-0025",
+    "invoice_date": "2026-04-10",
+    "lines": [
+      {
+        "sku": "SKU-3001",
+        "description": "Cooking oil 17kg",
+        "quantity": "87",
+        "unit_price": "493.7076",
+        "amount": "42952.56"
+      },
+      {
+        "sku": "SKU-2001",
+        "description": "Corrugated carton medium",
+        "quantity": "12",
+        "unit_price": "301.1370",
+        "amount": "3613.64"
+      },
+      {
+        "sku": "SKU-4002",
+        "description": "Thermal receipt roll",
+        "quantity": "179",
+        "unit_price": "136.8946",
+        "amount": "24504.13"
+      }
+    ],
+    "subtotal": "71070.33",
+    "tax": "8528.44",
+    "total": "79598.77"
+  },
+  {
+    "invoice_number": "INV-0026",
+    "vendor_name": "Silangan Hardware Supply",
+    "po_number": "PO-2026-0026",
+    "invoice_date": "2026-04-06",
+    "lines": [
+      {
+        "sku": "SKU-1005",
+        "description": "Common wire nail 2 in",
+        "quantity": "172",
+        "unit_price": "271.4457",
+        "amount": "46688.66"
+      },
+      {
+        "sku": "SKU-2004",
+        "description": "Wooden pallet",
+        "quantity": "139",
+        "unit_price": "459.8102",
+        "amount": "63913.62"
+      },
+      {
+        "sku": "SKU-3001",
+        "description": "Cooking oil 17kg",
+        "quantity": "74",
+        "unit_price": "92.6132",
+        "amount": "6853.38"
+      },
+      {
+        "sku": "SKU-2002",
+        "description": "Stretch film 500mm",
+        "quantity": "33",
+        "unit_price": "405.3211",
+        "amount": "13375.60"
+      },
+      {
+        "sku": "SKU-3002",
+        "description": "Refined sugar 50kg",
+        "quantity": "80",
+        "unit_price": "86.9826",
+        "amount": "6958.61"
+      }
+    ],
+    "subtotal": "137789.87",
+    "tax": "16534.78",
+    "total": "154324.65"
+  },
+  {
+    "invoice_number": "INV-0027",
+    "vendor_name": "Dagat Pacific Foods",
+    "po_number": "PO-2026-0027",
+    "invoice_date": "2026-03-26",
+    "lines": [
+      {
+        "sku": "SKU-2001",
+        "description": "Corrugated carton medium",
+        "quantity": "12",
+        "unit_price": "143.8466",
+        "amount": "1726.16"
+      },
+      {
+        "sku": "SKU-4002",
+        "description": "Thermal receipt roll",
+        "quantity": "29",
+        "unit_price": "175.0357",
+        "amount": "5076.04"
+      },
+      {
+        "sku": "SKU-5001",
+        "description": "Safety gloves pair",
+        "quantity": "149",
+        "unit_price": "80.2225",
+        "amount": "11953.15"
+      }
+    ],
+    "subtotal": "18755.35",
+    "tax": "2250.64",
+    "total": "21005.99"
+  },
+  {
+    "invoice_number": "INV-0028",
+    "vendor_name": "Bagong Araw Trading",
+    "po_number": "PO-2026-0028",
+    "invoice_date": "2026-05-14",
+    "lines": [
+      {
+        "sku": "SKU-1005",
+        "description": "Common wire nail 2 in",
+        "quantity": "101",
+        "unit_price": "226.2249",
+        "amount": "22848.71"
+      },
+      {
+        "sku": "SKU-1002",
+        "description": "Deformed steel bar 10mm",
+        "quantity": "184",
+        "unit_price": "259.3207",
+        "amount": "47715.01"
+      },
+      {
+        "sku": "SKU-3001",
+        "description": "Cooking oil 17kg",
+        "quantity": "180",
+        "unit_price": "136.2295",
+        "amount": "24521.31"
+      },
+      {
+        "sku": "SKU-3003",
+        "description": "Well-milled rice 25kg",
+        "quantity": "100",
+        "unit_price": "390.8940",
+        "amount": "39089.40"
+      }
+    ],
+    "subtotal": "134174.43",
+    "tax": "16100.93",
+    "total": "150275.36"
+  },
+  {
+    "invoice_number": "INV-0029",
+    "vendor_name": "Bagong Araw Trading",
+    "po_number": "PO-2026-0029",
+    "invoice_date": "2026-02-06",
+    "lines": [
+      {
+        "sku": "SKU-2001",
+        "description": "Corrugated carton medium",
+        "quantity": "198",
+        "unit_price": "328.6573",
+        "amount": "65074.15"
+      },
+      {
+        "sku": "SKU-4001",
+        "description": "Bond paper A4 ream",
+        "quantity": "115",
+        "unit_price": "258.1777",
+        "amount": "29690.44"
+      }
+    ],
+    "subtotal": "94764.59",
+    "tax": "11371.75",
+    "total": "106136.34"
+  },
+  {
+    "invoice_number": "INV-0030",
+    "vendor_name": "Tatlong Bituin Packaging",
+    "po_number": "PO-2026-0030",
+    "invoice_date": "2026-05-10",
+    "lines": [
+      {
+        "sku": "SKU-2003",
+        "description": "Packing tape 2 in",
+        "quantity": "68",
+        "unit_price": "237.0018",
+        "amount": "16116.12"
+      },
+      {
+        "sku": "SKU-2002",
+        "description": "Stretch film 500mm",
+        "quantity": "16",
+        "unit_price": "212.0090",
+        "amount": "3392.14"
+      },
+      {
+        "sku": "SKU-4002",
+        "description": "Thermal receipt roll",
+        "quantity": "112",
+        "unit_price": "325.3660",
+        "amount": "36440.99"
+      },
+      {
+        "sku": "SKU-3003",
+        "description": "Well-milled rice 25kg",
+        "quantity": "81",
+        "unit_price": "108.2343",
+        "amount": "8766.98"
+      }
+    ],
+    "subtotal": "64716.23",
+    "tax": "7765.95",
+    "total": "72482.18"
+  },
+  {
+    "invoice_number": "INV-0031",
+    "vendor_name": "Kawayan Office Depot",
+    "po_number": "PO-2026-0031",
+    "invoice_date": "2026-02-27",
+    "lines": [
+      {
+        "sku": "SKU-3002",
+        "description": "Refined sugar 50kg",
+        "quantity": "19",
+        "unit_price": "140.9346",
+        "amount": "2677.76"
+      },
+      {
+        "sku": "SKU-1001",
+        "description": "Portland cement 40kg",
+        "quantity": "162",
+        "unit_price": "414.5385",
+        "amount": "67155.24"
+      },
+      {
+        "sku": "SKU-1004",
+        "description": "Marine plywood 1/4 in",
+        "quantity": "98",
+        "unit_price": "313.1316",
+        "amount": "30686.90"
+      },
+      {
+        "sku": "SKU-2004",
+        "description": "Wooden pallet",
+        "quantity": "121",
+        "unit_price": "479.0127",
+        "amount": "57960.54"
+      },
+      {
+        "sku": "SKU-2001",
+        "description": "Corrugated carton medium",
+        "quantity": "39",
+        "unit_price": "373.1253",
+        "amount": "14551.89"
+      }
+    ],
+    "subtotal": "173032.33",
+    "tax": "20763.88",
+    "total": "193796.21"
+  },
+  {
+    "invoice_number": "INV-0032",
+    "vendor_name": "Kawayan Office Depot",
+    "po_number": "PO-2026-0032",
+    "invoice_date": "2026-03-04",
+    "lines": [
+      {
+        "sku": "SKU-4001",
+        "description": "Bond paper A4 ream",
+        "quantity": "179",
+        "unit_price": "154.5432",
+        "amount": "27663.23"
+      },
+      {
+        "sku": "SKU-1003",
+        "description": "Coco lumber 2x3x10",
+        "quantity": "194",
+        "unit_price": "301.9285",
+        "amount": "58574.13"
+      },
+      {
+        "sku": "SKU-3002",
+        "description": "Refined sugar 50kg",
+        "quantity": "139",
+        "unit_price": "309.4467",
+        "amount": "43013.09"
+      }
+    ],
+    "subtotal": "129250.45",
+    "tax": "15510.05",
+    "total": "144760.50"
+  },
+  {
+    "invoice_number": "INV-0033",
+    "vendor_name": "Dagat Pacific Foods",
+    "po_number": "PO-2026-0033",
+    "invoice_date": "2026-04-12",
+    "lines": [
+      {
+        "sku": "SKU-5001",
+        "description": "Safety gloves pair",
+        "quantity": "107",
+        "unit_price": "195.9847",
+        "amount": "20970.36"
+      },
+      {
+        "sku": "SKU-1005",
+        "description": "Common wire nail 2 in",
+        "quantity": "167",
+        "unit_price": "302.4550",
+        "amount": "50509.99"
+      },
+      {
+        "sku": "SKU-2002",
+        "description": "Stretch film 500mm",
+        "quantity": "113",
+        "unit_price": "50.3405",
+        "amount": "5688.48"
+      }
+    ],
+    "subtotal": "77168.83",
+    "tax": "9260.26",
+    "total": "86429.09"
+  },
+  {
+    "invoice_number": "INV-0034",
+    "vendor_name": "Silangan Hardware Supply",
+    "po_number": "PO-2026-0034",
+    "invoice_date": "2026-03-26",
+    "lines": [
+      {
+        "sku": "SKU-5003",
+        "description": "Reflective vest",
+        "quantity": "131",
+        "unit_price": "192.3474",
+        "amount": "25197.51"
+      },
+      {
+        "sku": "SKU-3002",
+        "description": "Refined sugar 50kg",
+        "quantity": "178",
+        "unit_price": "121.1316",
+        "amount": "21561.42"
+      },
+      {
+        "sku": "SKU-4002",
+        "description": "Thermal receipt roll",
+        "quantity": "82",
+        "unit_price": "482.3924",
+        "amount": "39556.18"
+      },
+      {
+        "sku": "SKU-5001",
+        "description": "Safety gloves pair",
+        "quantity": "179",
+        "unit_price": "331.1762",
+        "amount": "59280.54"
+      },
+      {
+        "sku": "SKU-4004",
+        "description": "Toner cartridge",
+        "quantity": "33",
+        "unit_price": "247.0220",
+        "amount": "8151.73"
+      }
+    ],
+    "subtotal": "153747.38",
+    "tax": "18449.69",
+    "total": "172197.07"
+  },
+  {
+    "invoice_number": "INV-0035",
+    "vendor_name": "Silangan Hardware Supply",
+    "po_number": "PO-2026-0035",
+    "invoice_date": "2026-03-24",
+    "lines": [
+      {
+        "sku": "SKU-1001",
+        "description": "Portland cement 40kg",
+        "quantity": "166",
+        "unit_price": "111.0927",
+        "amount": "18441.39"
+      },
+      {
+        "sku": "SKU-1002",
+        "description": "Deformed steel bar 10mm",
+        "quantity": "126",
+        "unit_price": "397.6583",
+        "amount": "50104.95"
+      }
+    ],
+    "subtotal": "68546.34",
+    "tax": "8225.56",
+    "total": "76771.90"
+  },
+  {
+    "invoice_number": "INV-0036",
+    "vendor_name": "Bagong Araw Trading",
+    "po_number": "PO-2026-0036",
+    "invoice_date": "2026-04-24",
+    "lines": [
+      {
+        "sku": "SKU-3004",
+        "description": "Iodized salt 25kg",
+        "quantity": "118",
+        "unit_price": "233.5772",
+        "amount": "27562.11"
+      },
+      {
+        "sku": "SKU-2003",
+        "description": "Packing tape 2 in",
+        "quantity": "55",
+        "unit_price": "484.4944",
+        "amount": "26647.19"
+      },
+      {
+        "sku": "SKU-1005",
+        "description": "Common wire nail 2 in",
+        "quantity": "128",
+        "unit_price": "92.1262",
+        "amount": "11792.15"
+      },
+      {
+        "sku": "SKU-1001",
+        "description": "Portland cement 40kg",
+        "quantity": "152",
+        "unit_price": "259.0426",
+        "amount": "39374.48"
+      }
+    ],
+    "subtotal": "105375.93",
+    "tax": "12645.11",
+    "total": "118021.04"
+  },
+  {
+    "invoice_number": "INV-0037",
+    "vendor_name": "Kawayan Office Depot",
+    "po_number": "PO-2026-0037",
+    "invoice_date": "2026-03-13",
+    "lines": [
+      {
+        "sku": "SKU-5001",
+        "description": "Safety gloves pair",
+        "quantity": "50",
+        "unit_price": "448.1857",
+        "amount": "22409.29"
+      },
+      {
+        "sku": "SKU-3002",
+        "description": "Refined sugar 50kg",
+        "quantity": "125",
+        "unit_price": "267.4256",
+        "amount": "33428.20"
+      },
+      {
+        "sku": "SKU-4002",
+        "description": "Thermal receipt roll",
+        "quantity": "73",
+        "unit_price": "282.6256",
+        "amount": "20631.67"
+      },
+      {
+        "sku": "SKU-4004",
+        "description": "Toner cartridge",
+        "quantity": "143",
+        "unit_price": "456.5094",
+        "amount": "65280.84"
+      },
+      {
+        "sku": "SKU-4001",
+        "description": "Bond paper A4 ream",
+        "quantity": "170",
+        "unit_price": "250.6939",
+        "amount": "42617.96"
+      }
+    ],
+    "subtotal": "184367.96",
+    "tax": "22124.16",
+    "total": "206492.12"
+  },
+  {
+    "invoice_number": "INV-0038",
+    "vendor_name": "Tatlong Bituin Packaging",
+    "po_number": "PO-2026-0038",
+    "invoice_date": "2026-05-06",
+    "lines": [
+      {
+        "sku": "SKU-2004",
+        "description": "Wooden pallet",
+        "quantity": "148",
+        "unit_price": "117.5934",
+        "amount": "17403.82"
+      },
+      {
+        "sku": "SKU-3002",
+        "description": "Refined sugar 50kg",
+        "quantity": "45",
+        "unit_price": "176.5259",
+        "amount": "7943.67"
+      }
+    ],
+    "subtotal": "25347.49",
+    "tax": "3041.70",
+    "total": "28389.19"
+  },
+  {
+    "invoice_number": "INV-0039",
+    "vendor_name": "Dagat Pacific Foods",
+    "po_number": "PO-2026-0039",
+    "invoice_date": "2026-02-27",
+    "lines": [
+      {
+        "sku": "SKU-1003",
+        "description": "Coco lumber 2x3x10",
+        "quantity": "148",
+        "unit_price": "440.8456",
+        "amount": "65245.15"
+      },
+      {
+        "sku": "SKU-4001",
+        "description": "Bond paper A4 ream",
+        "quantity": "116",
+        "unit_price": "102.2322",
+        "amount": "11858.94"
+      }
+    ],
+    "subtotal": "77104.09",
+    "tax": "9252.49",
+    "total": "86356.58"
+  },
+  {
+    "invoice_number": "INV-0040",
+    "vendor_name": "Tatlong Bituin Packaging",
+    "po_number": "PO-2026-0040",
+    "invoice_date": "2026-02-26",
+    "lines": [
+      {
+        "sku": "SKU-1001",
+        "description": "Portland cement 40kg",
+        "quantity": "109",
+        "unit_price": "401.5005",
+        "amount": "43763.55"
+      },
+      {
+        "sku": "SKU-5002",
+        "description": "Hard hat",
+        "quantity": "147",
+        "unit_price": "235.0012",
+        "amount": "34545.18"
+      },
+      {
+        "sku": "SKU-3004",
+        "description": "Iodized salt 25kg",
+        "quantity": "134",
+        "unit_price": "234.0642",
+        "amount": "31364.60"
+      },
+      {
+        "sku": "SKU-4003",
+        "description": "Ballpoint pen box",
+        "quantity": "79",
+        "unit_price": "415.6057",
+        "amount": "32832.85"
+      },
+      {
+        "sku": "SKU-5003",
+        "description": "Reflective vest",
+        "quantity": "134",
+        "unit_price": "74.3477",
+        "amount": "9962.59"
+      }
+    ],
+    "subtotal": "152468.77",
+    "tax": "18296.25",
+    "total": "170765.02"
+  },
+  {
+    "invoice_number": "INV-0041",
+    "vendor_name": "Kawayan Office Depot",
+    "po_number": "PO-2026-0041",
+    "invoice_date": "2026-03-19",
+    "lines": [
+      {
+        "sku": "SKU-4002",
+        "description": "Thermal receipt roll",
+        "quantity": "16",
+        "unit_price": "380.5281",
+        "amount": "6088.45"
+      },
+      {
+        "sku": "SKU-1005",
+        "description": "Common wire nail 2 in",
+        "quantity": "161",
+        "unit_price": "72.7348",
+        "amount": "11710.30"
+      }
+    ],
+    "subtotal": "17798.75",
+    "tax": "2135.85",
+    "total": "19934.60"
+  },
+  {
+    "invoice_number": "INV-0042",
+    "vendor_name": "Tatlong Bituin Packaging",
+    "po_number": "PO-2026-0042",
+    "invoice_date": "2026-02-17",
+    "lines": [
+      {
+        "sku": "SKU-2001",
+        "description": "Corrugated carton medium",
+        "quantity": "126",
+        "unit_price": "324.1781",
+        "amount": "40846.44"
+      },
+      {
+        "sku": "SKU-1002",
+        "description": "Deformed steel bar 10mm",
+        "quantity": "96",
+        "unit_price": "368.0341",
+        "amount": "35331.27"
+      },
+      {
+        "sku": "SKU-2004",
+        "description": "Wooden pallet",
+        "quantity": "81",
+        "unit_price": "403.6342",
+        "amount": "32694.37"
+      },
+      {
+        "sku": "SKU-3004",
+        "description": "Iodized salt 25kg",
+        "quantity": "74",
+        "unit_price": "118.7079",
+        "amount": "8784.38"
+      }
+    ],
+    "subtotal": "117656.46",
+    "tax": "14118.78",
+    "total": "131775.24"
+  },
+  {
+    "invoice_number": "INV-0043",
+    "vendor_name": "Silangan Hardware Supply",
+    "po_number": "PO-2026-0043",
+    "invoice_date": "2026-02-08",
+    "lines": [
+      {
+        "sku": "SKU-1001",
+        "description": "Portland cement 40kg",
+        "quantity": "15",
+        "unit_price": "177.8275",
+        "amount": "2667.41"
+      }
+    ],
+    "subtotal": "2667.41",
+    "tax": "320.09",
+    "total": "2987.50"
+  },
+  {
+    "invoice_number": "INV-0044",
+    "vendor_name": "Silangan Hardware Supply",
+    "po_number": "PO-2026-0044",
+    "invoice_date": "2026-02-20",
+    "lines": [
+      {
+        "sku": "SKU-2004",
+        "description": "Wooden pallet",
+        "quantity": "37",
+        "unit_price": "71.5406",
+        "amount": "2647.00"
+      },
+      {
+        "sku": "SKU-3003",
+        "description": "Well-milled rice 25kg",
+        "quantity": "89",
+        "unit_price": "364.8302",
+        "amount": "32469.89"
+      },
+      {
+        "sku": "SKU-2001",
+        "description": "Corrugated carton medium",
+        "quantity": "111",
+        "unit_price": "216.3710",
+        "amount": "24017.18"
+      },
+      {
+        "sku": "SKU-1004",
+        "description": "Marine plywood 1/4 in",
+        "quantity": "29",
+        "unit_price": "253.7168",
+        "amount": "7357.79"
+      }
+    ],
+    "subtotal": "66491.86",
+    "tax": "7979.02",
+    "total": "74470.88"
+  },
+  {
+    "invoice_number": "INV-0045",
+    "vendor_name": "Tatlong Bituin Packaging",
+    "po_number": "PO-2026-0045",
+    "invoice_date": "2026-02-07",
+    "lines": [
+      {
+        "sku": "SKU-1004",
+        "description": "Marine plywood 1/4 in",
+        "quantity": "139",
+        "unit_price": "336.2454",
+        "amount": "46738.11"
+      },
+      {
+        "sku": "SKU-5002",
+        "description": "Hard hat",
+        "quantity": "13",
+        "unit_price": "402.3708",
+        "amount": "5230.82"
+      },
+      {
+        "sku": "SKU-1002",
+        "description": "Deformed steel bar 10mm",
+        "quantity": "135",
+        "unit_price": "138.5324",
+        "amount": "18701.87"
+      },
+      {
+        "sku": "SKU-3003",
+        "description": "Well-milled rice 25kg",
+        "quantity": "120",
+        "unit_price": "353.8253",
+        "amount": "42459.04"
+      },
+      {
+        "sku": "SKU-4001",
+        "description": "Bond paper A4 ream",
+        "quantity": "172",
+        "unit_price": "435.6573",
+        "amount": "74933.06"
+      }
+    ],
+    "subtotal": "188062.90",
+    "tax": "22567.55",
+    "total": "210630.45"
+  },
+  {
+    "invoice_number": "INV-0046",
+    "vendor_name": "Silangan Hardware Supply",
+    "po_number": "PO-2026-0046",
+    "invoice_date": "2026-05-02",
+    "lines": [
+      {
+        "sku": "SKU-4001",
+        "description": "Bond paper A4 ream",
+        "quantity": "32",
+        "unit_price": "283.9819",
+        "amount": "9087.42"
+      },
+      {
+        "sku": "SKU-5002",
+        "description": "Hard hat",
+        "quantity": "125",
+        "unit_price": "254.5674",
+        "amount": "31820.93"
+      },
+      {
+        "sku": "SKU-2004",
+        "description": "Wooden pallet",
+        "quantity": "128",
+        "unit_price": "367.9192",
+        "amount": "47093.66"
+      },
+      {
+        "sku": "SKU-3002",
+        "description": "Refined sugar 50kg",
+        "quantity": "96",
+        "unit_price": "74.0753",
+        "amount": "7111.23"
+      }
+    ],
+    "subtotal": "95113.24",
+    "tax": "11413.59",
+    "total": "106526.83"
+  },
+  {
+    "invoice_number": "INV-0047",
+    "vendor_name": "Tatlong Bituin Packaging",
+    "po_number": "PO-2026-0047",
+    "invoice_date": "2026-05-13",
+    "lines": [
+      {
+        "sku": "SKU-2002",
+        "description": "Stretch film 500mm",
+        "quantity": "162",
+        "unit_price": "281.7508",
+        "amount": "45643.63"
+      },
+      {
+        "sku": "SKU-3003",
+        "description": "Well-milled rice 25kg",
+        "quantity": "152",
+        "unit_price": "58.5153",
+        "amount": "8894.33"
+      },
+      {
+        "sku": "SKU-2004",
+        "description": "Wooden pallet",
+        "quantity": "142",
+        "unit_price": "210.2697",
+        "amount": "29858.30"
+      },
+      {
+        "sku": "SKU-3002",
+        "description": "Refined sugar 50kg",
+        "quantity": "31",
+        "unit_price": "252.4641",
+        "amount": "7826.39"
+      }
+    ],
+    "subtotal": "92222.65",
+    "tax": "11066.72",
+    "total": "103289.37"
+  },
+  {
+    "invoice_number": "INV-0048",
+    "vendor_name": "Tatlong Bituin Packaging",
+    "po_number": "PO-2026-0048",
+    "invoice_date": "2026-02-20",
+    "lines": [
+      {
+        "sku": "SKU-4003",
+        "description": "Ballpoint pen box",
+        "quantity": "113",
+        "unit_price": "254.0991",
+        "amount": "28713.20"
+      },
+      {
+        "sku": "SKU-4002",
+        "description": "Thermal receipt roll",
+        "quantity": "88",
+        "unit_price": "359.5567",
+        "amount": "31640.99"
+      },
+      {
+        "sku": "SKU-1001",
+        "description": "Portland cement 40kg",
+        "quantity": "131",
+        "unit_price": "495.3695",
+        "amount": "64893.40"
+      },
+      {
+        "sku": "SKU-1003",
+        "description": "Coco lumber 2x3x10",
+        "quantity": "98",
+        "unit_price": "406.9384",
+        "amount": "39879.96"
+      }
+    ],
+    "subtotal": "165127.55",
+    "tax": "19815.31",
+    "total": "184942.86"
+  },
+  {
+    "invoice_number": "INV-0049",
+    "vendor_name": "Bagong Araw Trading",
+    "po_number": "PO-2026-0049",
+    "invoice_date": "2026-04-24",
+    "lines": [
+      {
+        "sku": "SKU-2004",
+        "description": "Wooden pallet",
+        "quantity": "59",
+        "unit_price": "314.7008",
+        "amount": "18567.35"
+      },
+      {
+        "sku": "SKU-3001",
+        "description": "Cooking oil 17kg",
+        "quantity": "40",
+        "unit_price": "499.5152",
+        "amount": "19980.61"
+      },
+      {
+        "sku": "SKU-5003",
+        "description": "Reflective vest",
+        "quantity": "186",
+        "unit_price": "205.3149",
+        "amount": "38188.57"
+      },
+      {
+        "sku": "SKU-2003",
+        "description": "Packing tape 2 in",
+        "quantity": "59",
+        "unit_price": "231.5165",
+        "amount": "13659.47"
+      }
+    ],
+    "subtotal": "90396.00",
+    "tax": "10847.52",
+    "total": "101243.52"
+  },
+  {
+    "invoice_number": "INV-0050",
+    "vendor_name": "Tatlong Bituin Packaging",
+    "po_number": "PO-2026-0050",
+    "invoice_date": "2026-02-15",
+    "lines": [
+      {
+        "sku": "SKU-2002",
+        "description": "Stretch film 500mm",
+        "quantity": "102",
+        "unit_price": "200.5264",
+        "amount": "20453.69"
+      }
+    ],
+    "subtotal": "20453.69",
+    "tax": "2454.44",
+    "total": "22908.13"
+  }
+]
