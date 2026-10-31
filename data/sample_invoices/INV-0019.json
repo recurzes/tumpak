@@ -1,0 +1,25 @@
+{
+  "invoice_number": "INV-0019",
+  "vendor_name": "Dagat Pacific Foods",
+  "po_number": "PO-2026-0019",
+  "invoice_date": "2026-02-07",
+  "lines": [
+    {
+      "sku": "SKU-4001",
+      "description": "Bond paper A4 ream",
+      "quantity": "112",
+      "unit_price": "99.1869",
+      "amount": "11108.93"
+    },
+    {
+      "sku": "SKU-4003",
+      "description": "Ballpoint pen box",
+      "quantity": "52",
+      "unit_price": "367.9056",
+      "amount": "19131.09"
+    }
+  ],
+  "subtotal": "30240.02",
+  "tax": "3628.80",
+  "total": "33868.82"
+}

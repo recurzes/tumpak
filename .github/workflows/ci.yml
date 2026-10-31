@@ -26,6 +26,7 @@ jobs:
       DATABASE_URL: postgresql://tumpak:tumpak@localhost:5432/tumpak
     steps:
       - uses: actions/checkout@v7
+      - run: sudo apt-get update && sudo apt-get install -y tesseract-ocr
       - uses: astral-sh/setup-uv@v10.3.3
       - run: uv sync --locked
       - run: uv run ruff check .

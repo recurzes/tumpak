@@ -1,0 +1,18 @@
+{
+  "invoice_number": "INV-0001",
+  "vendor_name": "Tatlong Bituin Packaging",
+  "po_number": "PO-2026-0001",
+  "invoice_date": "2026-03-01",
+  "lines": [
+    {
+      "sku": "SKU-1001",
+      "description": "Portland cement 40kg",
+      "quantity": "67",
+      "unit_price": "167.0528",
+      "amount": "11192.54"
+    }
+  ],
+  "subtotal": "11192.54",
+  "tax": "1343.10",
+  "total": "12535.64"
+}

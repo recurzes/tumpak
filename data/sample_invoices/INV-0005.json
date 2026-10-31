@@ -1,0 +1,18 @@
+{
+  "invoice_number": "INV-0005",
+  "vendor_name": "Silangan Hardware Supply",
+  "po_number": "PO-2026-0005",
+  "invoice_date": "2026-04-24",
+  "lines": [
+    {
+      "sku": "SKU-1002",
+      "description": "Deformed steel bar 10mm",
+      "quantity": "84",
+      "unit_price": "116.9343",
+      "amount": "9822.48"
+    }
+  ],
+  "subtotal": "9822.48",
+  "tax": "1178.70",
+  "total": "11001.18"
+}

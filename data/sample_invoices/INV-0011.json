@@ -1,0 +1,25 @@
+{
+  "invoice_number": "INV-0011",
+  "vendor_name": "Kawayan Office Depot",
+  "po_number": "PO-2026-0011",
+  "invoice_date": "2026-04-25",
+  "lines": [
+    {
+      "sku": "SKU-3003",
+      "description": "Well-milled rice 25kg",
+      "quantity": "145",
+      "unit_price": "50.4797",
+      "amount": "7319.56"
+    },
+    {
+      "sku": "SKU-2001",
+      "description": "Corrugated carton medium",
+      "quantity": "163",
+      "unit_price": "321.9218",
+      "amount": "52473.25"
+    }
+  ],
+  "subtotal": "59792.81",
+  "tax": "7175.14",
+  "total": "66967.95"
+}

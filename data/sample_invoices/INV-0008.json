@@ -1,0 +1,25 @@
+{
+  "invoice_number": "INV-0008",
+  "vendor_name": "Dagat Pacific Foods",
+  "po_number": "PO-2026-0008",
+  "invoice_date": "2026-02-11",
+  "lines": [
+    {
+      "sku": "SKU-4003",
+      "description": "Ballpoint pen box",
+      "quantity": "77",
+      "unit_price": "167.1304",
+      "amount": "12869.04"
+    },
+    {
+      "sku": "SKU-3004",
+      "description": "Iodized salt 25kg",
+      "quantity": "73",
+      "unit_price": "270.4036",
+      "amount": "19739.46"
+    }
+  ],
+  "subtotal": "32608.50",
+  "tax": "3913.02",
+  "total": "36521.52"
+}

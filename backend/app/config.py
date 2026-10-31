@@ -1,6 +1,13 @@
+from typing import Literal
+
 from pydantic_settings import BaseSettings
 
 
 class Settings(BaseSettings):
     database_url: str = "postgresql://tumpak:tumpak@localhost:5432/tumpak"
     redis_url: str = "redis://localhost:6379/0"
+    extractor: Literal["fake", "anthropic", "openai"] = "fake"
+    anthropic_api_key: str | None = None
+    anthropic_model: str = "claude-opus-5-5"
+    openai_api_key: str | None = None
+    openai_model: str | None = None

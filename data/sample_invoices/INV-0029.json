@@ -1,0 +1,25 @@
+{
+  "invoice_number": "INV-0029",
+  "vendor_name": "Bagong Araw Trading",
+  "po_number": "PO-2026-0029",
+  "invoice_date": "2026-02-06",
+  "lines": [
+    {
+      "sku": "SKU-2001",
+      "description": "Corrugated carton medium",
+      "quantity": "198",
+      "unit_price": "328.6573",
+      "amount": "65074.15"
+    },
+    {
+      "sku": "SKU-4001",
+      "description": "Bond paper A4 ream",
+      "quantity": "115",
+      "unit_price": "258.1777",
+      "amount": "29690.44"
+    }
+  ],
+  "subtotal": "94764.59",
+  "tax": "11371.75",
+  "total": "106136.34"
+}

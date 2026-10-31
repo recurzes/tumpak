@@ -1,0 +1,39 @@
+{
+  "invoice_number": "INV-0007",
+  "vendor_name": "Tatlong Bituin Packaging",
+  "po_number": "PO-2026-0007",
+  "invoice_date": "2026-05-08",
+  "lines": [
+    {
+      "sku": "SKU-3004",
+      "description": "Iodized salt 25kg",
+      "quantity": "24",
+      "unit_price": "242.1394",
+      "amount": "5811.35"
+    },
+    {
+      "sku": "SKU-2004",
+      "description": "Wooden pallet",
+      "quantity": "18",
+      "unit_price": "324.0597",
+      "amount": "5833.07"
+    },
+    {
+      "sku": "SKU-5001",
+      "description": "Safety gloves pair",
+      "quantity": "112",
+      "unit_price": "274.5973",
+      "amount": "30754.90"
+    },
+    {
+      "sku": "SKU-2003",
+      "description": "Packing tape 2 in",
+      "quantity": "26",
+      "unit_price": "226.9852",
+      "amount": "5901.62"
+    }
+  ],
+  "subtotal": "48300.94",
+  "tax": "5796.11",
+  "total": "54097.05"
+}

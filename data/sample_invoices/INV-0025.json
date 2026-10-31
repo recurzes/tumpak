@@ -1,0 +1,32 @@
+{
+  "invoice_number": "INV-0025",
+  "vendor_name": "Kawayan Office Depot",
+  "po_number": "PO-2026-0025",
+  "invoice_date": "2026-04-10",
+  "lines": [
+    {
+      "sku": "SKU-3001",
+      "description": "Cooking oil 17kg",
+      "quantity": "87",
+      "unit_price": "493.7076",
+      "amount": "42952.56"
+    },
+    {
+      "sku": "SKU-2001",
+      "description": "Corrugated carton medium",
+      "quantity": "12",
+      "unit_price": "301.1370",
+      "amount": "3613.64"
+    },
+    {
+      "sku": "SKU-4002",
+      "description": "Thermal receipt roll",
+      "quantity": "179",
+      "unit_price": "136.8946",
+      "amount": "24504.13"
+    }
+  ],
+  "subtotal": "71070.33",
+  "tax": "8528.44",
+  "total": "79598.77"
+}

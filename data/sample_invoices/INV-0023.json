@@ -1,0 +1,32 @@
+{
+  "invoice_number": "INV-0023",
+  "vendor_name": "Tatlong Bituin Packaging",
+  "po_number": "PO-2026-0023",
+  "invoice_date": "2026-03-06",
+  "lines": [
+    {
+      "sku": "SKU-2002",
+      "description": "Stretch film 500mm",
+      "quantity": "43",
+      "unit_price": "301.6557",
+      "amount": "12971.20"
+    },
+    {
+      "sku": "SKU-3002",
+      "description": "Refined sugar 50kg",
+      "quantity": "127",
+      "unit_price": "315.2286",
+      "amount": "40034.03"
+    },
+    {
+      "sku": "SKU-2003",
+      "description": "Packing tape 2 in",
+      "quantity": "28",
+      "unit_price": "57.8143",
+      "amount": "1618.80"
+    }
+  ],
+  "subtotal": "54624.03",
+  "tax": "6554.88",
+  "total": "61178.91"
+}

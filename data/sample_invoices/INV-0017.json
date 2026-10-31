@@ -1,0 +1,39 @@
+{
+  "invoice_number": "INV-0017",
+  "vendor_name": "Tatlong Bituin Packaging",
+  "po_number": "PO-2026-0017",
+  "invoice_date": "2026-04-24",
+  "lines": [
+    {
+      "sku": "SKU-1002",
+      "description": "Deformed steel bar 10mm",
+      "quantity": "37",
+      "unit_price": "262.4668",
+      "amount": "9711.27"
+    },
+    {
+      "sku": "SKU-1004",
+      "description": "Marine plywood 1/4 in",
+      "quantity": "59",
+      "unit_price": "212.7021",
+      "amount": "12549.42"
+    },
+    {
+      "sku": "SKU-5003",
+      "description": "Reflective vest",
+      "quantity": "147",
+      "unit_price": "432.7192",
+      "amount": "63609.72"
+    },
+    {
+      "sku": "SKU-3004",
+      "description": "Iodized salt 25kg",
+      "quantity": "45",
+      "unit_price": "409.9584",
+      "amount": "18448.13"
+    }
+  ],
+  "subtotal": "104318.54",
+  "tax": "12518.22",
+  "total": "116836.76"
+}

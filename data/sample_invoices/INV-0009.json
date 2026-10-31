@@ -1,0 +1,32 @@
+{
+  "invoice_number": "INV-0009",
+  "vendor_name": "Dagat Pacific Foods",
+  "po_number": "PO-2026-0009",
+  "invoice_date": "2026-02-05",
+  "lines": [
+    {
+      "sku": "SKU-2003",
+      "description": "Packing tape 2 in",
+      "quantity": "22",
+      "unit_price": "141.9803",
+      "amount": "3123.57"
+    },
+    {
+      "sku": "SKU-1005",
+      "description": "Common wire nail 2 in",
+      "quantity": "49",
+      "unit_price": "184.2026",
+      "amount": "9025.93"
+    },
+    {
+      "sku": "SKU-4004",
+      "description": "Toner cartridge",
+      "quantity": "184",
+      "unit_price": "404.1334",
+      "amount": "74360.55"
+    }
+  ],
+  "subtotal": "86510.05",
+  "tax": "10381.21",
+  "total": "96891.26"
+}

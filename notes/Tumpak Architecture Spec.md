@@ -232,3 +232,44 @@ Write the one-page proposal she asked for. Checklist:
 - [ ] One sentence for Sir Edgar on data safety
 
 **Want to run it live?** Ask me to play Marites in real time and I'll answer in character, including the vague bits.
+
+---
+
+## Decision log
+
+Newest first. Branch 25 asks for this section, which didn't exist before.
+
+### LLM provider: not chosen yet
+
+- **Status:** open. Branch 25 isn't finished until this entry names a provider.
+- **Why:** the choice has to come from the numbers, and no API key was available on 2026-10-31, so no real extraction has run. Anthropic and OpenAI adapters both exist.
+- **To finish:** run this for each provider, using the fake samples only, then record both tables and the choice here.
+  ```
+  cd backend
+  EXTRACTOR=anthropic ANTHROPIC_API_KEY=... uv run python -m scripts.accuracy_report
+  EXTRACTOR=openai OPENAI_API_KEY=... OPENAI_MODEL=... uv run python -m scripts.accuracy_report
+  ```
+- **What to compare:** "Passed validation but wrong" first, since those errors reach money logic, then per-field accuracy, then cost.
+
+### Real client documents stay off third-party LLMs until the owner agrees
+
+- **Decided:** `EXTRACTOR` defaults to `fake`. Only fake data has been prepared for a provider. Sending real invoices is a go/no-go decision for the client's owner, not a technical one. Self-hosted LLM stays parked.
+- **What can be shown to the owner:** emails and phone numbers are removed before sending. Names, addresses, tax IDs, prices and totals are still sent.
+
+### Extraction validation
+
+- **Rounding:** lines to subtotal, and subtotal plus tax to total, may each differ by up to ₱0.01. Anything more is a misreading.
+- **Status mapping, for branch 30 to apply:** a validation failure ends in `extraction_failed`, with `EXTRACTION_UNRELIABLE` and the failure list stored in the audit row. `match_results` stays out of it, since matching never ran.
+- **Retries, for branch 30 to confirm:** retry provider errors, but don't retry validation failures. The same text usually gives the same misreading, and each retry costs money.
+- **Known gap:** `quantity × unit_price = amount` isn't checked, because the spec lists only the two sums. A misread unit price with a correct amount passes validation, and a low misread price also passes the price check.
+
+### Sample PDFs: 30 for now
+
+- **Decided:** render 30, as the roadmap's task says. Branch 72 needs 50, and raising `SAMPLE_COUNT` in `backend/scripts/render_samples.py` covers that when it gets there.
+
+### Changes the roadmap makes to this spec
+
+- Two extra statuses: `extracted` (between reading and matching) and `duplicate` (terminal, points at the original).
+- Invoices have a nullable vendor and invoice number until extraction finishes, so the placeholder row can exist at upload time.
+- Email intake is built before the review API, with a temporary shared secret replaced in branch 58.
+- Auth comes after the review screen. Until then the API stays on localhost.

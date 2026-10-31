@@ -1,0 +1,18 @@
+{
+  "invoice_number": "INV-0014",
+  "vendor_name": "Silangan Hardware Supply",
+  "po_number": "PO-2026-0014",
+  "invoice_date": "2026-01-27",
+  "lines": [
+    {
+      "sku": "SKU-2003",
+      "description": "Packing tape 2 in",
+      "quantity": "96",
+      "unit_price": "67.6448",
+      "amount": "6493.90"
+    }
+  ],
+  "subtotal": "6493.90",
+  "tax": "779.27",
+  "total": "7273.17"
+}

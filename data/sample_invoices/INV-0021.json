@@ -1,0 +1,18 @@
+{
+  "invoice_number": "INV-0021",
+  "vendor_name": "Bagong Araw Trading",
+  "po_number": "PO-2026-0021",
+  "invoice_date": "2026-05-12",
+  "lines": [
+    {
+      "sku": "SKU-4004",
+      "description": "Toner cartridge",
+      "quantity": "57",
+      "unit_price": "107.4798",
+      "amount": "6126.35"
+    }
+  ],
+  "subtotal": "6126.35",
+  "tax": "735.16",
+  "total": "6861.51"
+}

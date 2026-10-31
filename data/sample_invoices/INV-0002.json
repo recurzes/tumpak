@@ -1,0 +1,18 @@
+{
+  "invoice_number": "INV-0002",
+  "vendor_name": "Bagong Araw Trading",
+  "po_number": "PO-2026-0002",
+  "invoice_date": "2026-02-24",
+  "lines": [
+    {
+      "sku": "SKU-1001",
+      "description": "Portland cement 40kg",
+      "quantity": "69",
+      "unit_price": "473.9227",
+      "amount": "32700.67"
+    }
+  ],
+  "subtotal": "32700.67",
+  "tax": "3924.08",
+  "total": "36624.75"
+}
