@@ -2,6 +2,101 @@
 
 Newest first.
 
+### Second LLM adapter and refusal fallback
+
+- **Timestamp:** 2026-10-31T11:46:18+08:00
+- **Commit:** not committed yet (user commits this batch manually; fill in the hash afterwards)
+- **Branch:** `feat/stage-4-reading-documents`
+- **PR / Issue:** none
+- **Requested by:** required by `feat/accuracy-report` (branch 25), settling the gap in that branch
+- **Related milestone:** Stage 4 (roadmap Phase C)
+- **Why it's not in the spec:** Branch 22 asks for one provider, but branch 25 picks a provider from the numbers, which takes at least two.
+- **What changed:**
+  - `backend/app/llm_extractor.py` - `OpenAIExtractor` alongside `AnthropicExtractor`
+  - `backend/app/llm_extractor.py` - Anthropic requests set `fallbacks: "default"`, so a refused request is retried on another Anthropic model
+  - `backend/app/config.py` - `anthropic_model`, `openai_model`
+- **DB / env / dependency changes:** new packages `anthropic`, `openai`; new env vars `ANTHROPIC_MODEL`, `OPENAI_MODEL`
+- **Status:** active
+- **Notes:** `OPENAI_MODEL` has no default, so the model is chosen on purpose rather than guessed. Remove the losing adapter once the provider is chosen.
+
+### PII stripping also inside the LLM adapter, and for labelled numbers
+
+- **Timestamp:** 2026-10-31T11:46:18+08:00
+- **Commit:** not committed yet (user commits this batch manually; fill in the hash afterwards)
+- **Branch:** `feat/stage-4-reading-documents`
+- **PR / Issue:** none
+- **Requested by:** required by `feat/pii-strip` (branch 21), after the OCR spike
+- **Related milestone:** Stage 4 (roadmap Phase C)
+- **Why it's not in the spec:** The spec lists `+63` and `09xx` formats and places stripping in branch 30's job. OCR damages those formats, and the adapter is the one place all outgoing text passes through.
+- **What changed:**
+  - `backend/app/pii.py` - any number after a label like `Tel:` is removed, as are `(02)` style landlines
+  - `backend/app/llm_extractor.py` - strips before every call, whoever the caller is
+- **DB / env / dependency changes:** none
+- **Status:** active
+- **Notes:** Stripping twice is harmless, so branch 30 can still call it. Unlabelled landlines like `082 221 1234` are kept, because they can't be told apart from other numbers.
+
+### Extra extraction validation rules
+
+- **Timestamp:** 2026-10-31T11:46:18+08:00
+- **Commit:** not committed yet (user commits this batch manually; fill in the hash afterwards)
+- **Branch:** `feat/stage-4-reading-documents`
+- **PR / Issue:** none
+- **Requested by:** required by `feat/extraction-validation` (branch 23), settling its rounding gap
+- **Related milestone:** Stage 4 (roadmap Phase C)
+- **Why it's not in the spec:** The spec lists two sums and leaves rounding open. An invoice with no lines would otherwise pass as 0 = 0.
+- **What changed:**
+  - `backend/app/extraction_validation.py` - ₱0.01 rounding allowance; rejects no lines, a blank invoice number or vendor, and negative values
+  - `backend/app/extraction_validation.py` - `failures` holds field and rule names only, so it is safe to log
+- **DB / env / dependency changes:** none
+- **Status:** active
+- **Notes:** Credit notes with negative amounts would be rejected. See the decision log in the architecture spec.
+
+### Decision log section in the architecture spec
+
+- **Timestamp:** 2026-10-31T11:46:18+08:00
+- **Commit:** not committed yet (user commits this batch manually; fill in the hash afterwards)
+- **Branch:** `feat/stage-4-reading-documents`
+- **PR / Issue:** none
+- **Requested by:** required by `feat/accuracy-report` (branch 25), settling the gap in that branch
+- **Related milestone:** Stage 4 (roadmap Phase C)
+- **Why it's not in the spec:** Branch 25 writes to "the spec's decision log", but the spec had no such section.
+- **What changed:**
+  - `notes/Tumpak Architecture Spec.md` - adds the section, including the roadmap's change list
+- **DB / env / dependency changes:** none
+- **Status:** active
+- **Notes:** The provider entry is open, because no API key was available to produce numbers.
+
+### Accuracy report safety counts and sample contact details
+
+- **Timestamp:** 2026-10-31T11:46:18+08:00
+- **Commit:** not committed yet (user commits this batch manually; fill in the hash afterwards)
+- **Branch:** `feat/stage-4-reading-documents`
+- **PR / Issue:** none
+- **Requested by:** required by `feat/accuracy-report` and `feat/sample-invoice-pdfs` (branches 24, 25)
+- **Related milestone:** Stage 4 (roadmap Phase C)
+- **Why it's not in the spec:** The spec asks only for per-field accuracy from PDFs rendered from fake data.
+- **What changed:**
+  - `backend/scripts/accuracy_report.py` - also prints rejected invoices and invoices that passed validation but were wrong
+  - `backend/scripts/render_samples.py` - each PDF prints a made-up email and phone number, so PII stripping gets tested on realistic text
+- **DB / env / dependency changes:** none
+- **Status:** active
+- **Notes:** Fake data has no contact fields, so the truth JSON files don't include them.
+
+### Tesseract in CI
+
+- **Timestamp:** 2026-10-31T11:46:18+08:00
+- **Commit:** not committed yet (user commits this batch manually; fill in the hash afterwards)
+- **Branch:** `feat/stage-4-reading-documents`
+- **PR / Issue:** none
+- **Requested by:** required by `feat/pdf-text-extractor` (branch 19)
+- **Related milestone:** Stage 4 (roadmap Phase C)
+- **Why it's not in the spec:** Branch 18 notes the need to install it but no task changes the workflow.
+- **What changed:**
+  - `.github/workflows/ci.yml` - installs `tesseract-ocr`
+- **DB / env / dependency changes:** new system package `tesseract-ocr`, needed locally too; new package `pymupdf`
+- **Status:** active
+- **Notes:** Without Tesseract the OCR tests fail rather than skip, so a missing install is noticed. The production image needs it too (branch 69).
+
 ### `make migrate` target
 
 - **Timestamp:** 2026-10-31T11:19:16+08:00
