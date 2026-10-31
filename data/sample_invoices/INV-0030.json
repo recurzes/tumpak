@@ -1,0 +1,39 @@
+{
+  "invoice_number": "INV-0030",
+  "vendor_name": "Tatlong Bituin Packaging",
+  "po_number": "PO-2026-0030",
+  "invoice_date": "2026-05-10",
+  "lines": [
+    {
+      "sku": "SKU-2003",
+      "description": "Packing tape 2 in",
+      "quantity": "68",
+      "unit_price": "237.0018",
+      "amount": "16116.12"
+    },
+    {
+      "sku": "SKU-2002",
+      "description": "Stretch film 500mm",
+      "quantity": "16",
+      "unit_price": "212.0090",
+      "amount": "3392.14"
+    },
+    {
+      "sku": "SKU-4002",
+      "description": "Thermal receipt roll",
+      "quantity": "112",
+      "unit_price": "325.3660",
+      "amount": "36440.99"
+    },
+    {
+      "sku": "SKU-3003",
+      "description": "Well-milled rice 25kg",
+      "quantity": "81",
+      "unit_price": "108.2343",
+      "amount": "8766.98"
+    }
+  ],
+  "subtotal": "64716.23",
+  "tax": "7765.95",
+  "total": "72482.18"
+}

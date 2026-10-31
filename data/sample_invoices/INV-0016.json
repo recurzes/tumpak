@@ -1,0 +1,25 @@
+{
+  "invoice_number": "INV-0016",
+  "vendor_name": "Kawayan Office Depot",
+  "po_number": "PO-2026-0016",
+  "invoice_date": "2026-04-03",
+  "lines": [
+    {
+      "sku": "SKU-5001",
+      "description": "Safety gloves pair",
+      "quantity": "131",
+      "unit_price": "257.6484",
+      "amount": "33751.94"
+    },
+    {
+      "sku": "SKU-1005",
+      "description": "Common wire nail 2 in",
+      "quantity": "131",
+      "unit_price": "397.3386",
+      "amount": "52051.36"
+    }
+  ],
+  "subtotal": "85803.30",
+  "tax": "10296.40",
+  "total": "96099.70"
+}

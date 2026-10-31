@@ -1,0 +1,18 @@
+{
+  "invoice_number": "INV-0024",
+  "vendor_name": "Silangan Hardware Supply",
+  "po_number": "PO-2026-0024",
+  "invoice_date": "2026-03-20",
+  "lines": [
+    {
+      "sku": "SKU-5001",
+      "description": "Safety gloves pair",
+      "quantity": "77",
+      "unit_price": "161.1126",
+      "amount": "12405.67"
+    }
+  ],
+  "subtotal": "12405.67",
+  "tax": "1488.68",
+  "total": "13894.35"
+}

@@ -1,0 +1,46 @@
+{
+  "invoice_number": "INV-0010",
+  "vendor_name": "Bagong Araw Trading",
+  "po_number": "PO-9999-0010",
+  "invoice_date": "2026-02-26",
+  "lines": [
+    {
+      "sku": "SKU-1001",
+      "description": "Portland cement 40kg",
+      "quantity": "121",
+      "unit_price": "182.6723",
+      "amount": "22103.35"
+    },
+    {
+      "sku": "SKU-1004",
+      "description": "Marine plywood 1/4 in",
+      "quantity": "126",
+      "unit_price": "52.7223",
+      "amount": "6643.01"
+    },
+    {
+      "sku": "SKU-5001",
+      "description": "Safety gloves pair",
+      "quantity": "194",
+      "unit_price": "270.9467",
+      "amount": "52563.66"
+    },
+    {
+      "sku": "SKU-2004",
+      "description": "Wooden pallet",
+      "quantity": "138",
+      "unit_price": "199.8640",
+      "amount": "27581.23"
+    },
+    {
+      "sku": "SKU-3002",
+      "description": "Refined sugar 50kg",
+      "quantity": "139",
+      "unit_price": "139.2638",
+      "amount": "19357.67"
+    }
+  ],
+  "subtotal": "128248.92",
+  "tax": "15389.87",
+  "total": "143638.79"
+}

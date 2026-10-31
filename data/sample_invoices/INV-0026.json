@@ -1,0 +1,46 @@
+{
+  "invoice_number": "INV-0026",
+  "vendor_name": "Silangan Hardware Supply",
+  "po_number": "PO-2026-0026",
+  "invoice_date": "2026-04-06",
+  "lines": [
+    {
+      "sku": "SKU-1005",
+      "description": "Common wire nail 2 in",
+      "quantity": "172",
+      "unit_price": "271.4457",
+      "amount": "46688.66"
+    },
+    {
+      "sku": "SKU-2004",
+      "description": "Wooden pallet",
+      "quantity": "139",
+      "unit_price": "459.8102",
+      "amount": "63913.62"
+    },
+    {
+      "sku": "SKU-3001",
+      "description": "Cooking oil 17kg",
+      "quantity": "74",
+      "unit_price": "92.6132",
+      "amount": "6853.38"
+    },
+    {
+      "sku": "SKU-2002",
+      "description": "Stretch film 500mm",
+      "quantity": "33",
+      "unit_price": "405.3211",
+      "amount": "13375.60"
+    },
+    {
+      "sku": "SKU-3002",
+      "description": "Refined sugar 50kg",
+      "quantity": "80",
+      "unit_price": "86.9826",
+      "amount": "6958.61"
+    }
+  ],
+  "subtotal": "137789.87",
+  "tax": "16534.78",
+  "total": "154324.65"
+}

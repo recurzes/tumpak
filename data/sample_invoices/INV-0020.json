@@ -1,0 +1,39 @@
+{
+  "invoice_number": "INV-0020",
+  "vendor_name": "Silangan Hardware Supply",
+  "po_number": "PO-2026-0020",
+  "invoice_date": "2026-02-10",
+  "lines": [
+    {
+      "sku": "SKU-3001",
+      "description": "Cooking oil 17kg",
+      "quantity": "85",
+      "unit_price": "232.6207",
+      "amount": "19772.76"
+    },
+    {
+      "sku": "SKU-4001",
+      "description": "Bond paper A4 ream",
+      "quantity": "24",
+      "unit_price": "104.1689",
+      "amount": "2500.05"
+    },
+    {
+      "sku": "SKU-5001",
+      "description": "Safety gloves pair",
+      "quantity": "90",
+      "unit_price": "97.9537",
+      "amount": "8815.83"
+    },
+    {
+      "sku": "SKU-4003",
+      "description": "Ballpoint pen box",
+      "quantity": "22",
+      "unit_price": "449.9591",
+      "amount": "9899.10"
+    }
+  ],
+  "subtotal": "40987.74",
+  "tax": "4918.53",
+  "total": "45906.27"
+}

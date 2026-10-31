@@ -1,0 +1,18 @@
+{
+  "invoice_number": "INV-0022",
+  "vendor_name": "Silangan Hardware Supply",
+  "po_number": "PO-2026-0022",
+  "invoice_date": "2026-04-10",
+  "lines": [
+    {
+      "sku": "SKU-5002",
+      "description": "Hard hat",
+      "quantity": "162",
+      "unit_price": "83.3377",
+      "amount": "13500.71"
+    }
+  ],
+  "subtotal": "13500.71",
+  "tax": "1620.09",
+  "total": "15120.80"
+}

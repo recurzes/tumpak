@@ -1,0 +1,32 @@
+{
+  "invoice_number": "INV-0013",
+  "vendor_name": "Kawayan Office Depot",
+  "po_number": "PO-2026-0013",
+  "invoice_date": "2026-04-27",
+  "lines": [
+    {
+      "sku": "SKU-4004",
+      "description": "Toner cartridge",
+      "quantity": "196",
+      "unit_price": "218.7377",
+      "amount": "42872.59"
+    },
+    {
+      "sku": "SKU-4001",
+      "description": "Bond paper A4 ream",
+      "quantity": "192",
+      "unit_price": "311.4865",
+      "amount": "59805.41"
+    },
+    {
+      "sku": "SKU-2002",
+      "description": "Stretch film 500mm",
+      "quantity": "112",
+      "unit_price": "363.2478",
+      "amount": "40683.75"
+    }
+  ],
+  "subtotal": "143361.75",
+  "tax": "17203.41",
+  "total": "160565.16"
+}

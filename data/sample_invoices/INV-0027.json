@@ -1,0 +1,32 @@
+{
+  "invoice_number": "INV-0027",
+  "vendor_name": "Dagat Pacific Foods",
+  "po_number": "PO-2026-0027",
+  "invoice_date": "2026-03-26",
+  "lines": [
+    {
+      "sku": "SKU-2001",
+      "description": "Corrugated carton medium",
+      "quantity": "12",
+      "unit_price": "143.8466",
+      "amount": "1726.16"
+    },
+    {
+      "sku": "SKU-4002",
+      "description": "Thermal receipt roll",
+      "quantity": "29",
+      "unit_price": "175.0357",
+      "amount": "5076.04"
+    },
+    {
+      "sku": "SKU-5001",
+      "description": "Safety gloves pair",
+      "quantity": "149",
+      "unit_price": "80.2225",
+      "amount": "11953.15"
+    }
+  ],
+  "subtotal": "18755.35",
+  "tax": "2250.64",
+  "total": "21005.99"
+}

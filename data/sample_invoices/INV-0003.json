@@ -1,0 +1,25 @@
+{
+  "invoice_number": "INV-0003",
+  "vendor_name": "Tatlong Bituin Packaging",
+  "po_number": "PO-2026-0003",
+  "invoice_date": "2026-04-28",
+  "lines": [
+    {
+      "sku": "SKU-4002",
+      "description": "Thermal receipt roll",
+      "quantity": "11",
+      "unit_price": "183.9319",
+      "amount": "2023.25"
+    },
+    {
+      "sku": "SKU-5002",
+      "description": "Hard hat",
+      "quantity": "188",
+      "unit_price": "404.5146",
+      "amount": "76048.74"
+    }
+  ],
+  "subtotal": "78071.99",
+  "tax": "9368.64",
+  "total": "87440.63"
+}

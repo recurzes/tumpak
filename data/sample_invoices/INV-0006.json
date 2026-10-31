@@ -1,0 +1,32 @@
+{
+  "invoice_number": "INV-0006",
+  "vendor_name": "Tatlong Bituin Packaging",
+  "po_number": "PO-2026-0006",
+  "invoice_date": "2026-03-03",
+  "lines": [
+    {
+      "sku": "SKU-4002",
+      "description": "Thermal receipt roll",
+      "quantity": "63",
+      "unit_price": "273.9572",
+      "amount": "17259.30"
+    },
+    {
+      "sku": "SKU-3003",
+      "description": "Well-milled rice 25kg",
+      "quantity": "189",
+      "unit_price": "109.8967",
+      "amount": "20770.48"
+    },
+    {
+      "sku": "SKU-2001",
+      "description": "Corrugated carton medium",
+      "quantity": "165",
+      "unit_price": "193.5615",
+      "amount": "31937.65"
+    }
+  ],
+  "subtotal": "69967.43",
+  "tax": "8396.09",
+  "total": "78363.52"
+}

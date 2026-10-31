@@ -1,0 +1,18 @@
+{
+  "invoice_number": "INV-0018",
+  "vendor_name": "Kawayan Office Depot",
+  "po_number": "PO-2026-0018",
+  "invoice_date": "2026-01-23",
+  "lines": [
+    {
+      "sku": "SKU-4002",
+      "description": "Thermal receipt roll",
+      "quantity": "22",
+      "unit_price": "62.3797",
+      "amount": "1372.35"
+    }
+  ],
+  "subtotal": "1372.35",
+  "tax": "164.68",
+  "total": "1537.03"
+}
