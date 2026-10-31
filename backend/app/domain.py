@@ -22,6 +22,28 @@ class Outcome(StrEnum):
     AWAITING_RECEIPT = "awaiting_receipt"
 
 
+class InvoiceStatus(StrEnum):
+    QUEUED = "queued"
+    PROCESSING = "processing"
+    EXTRACTED = "extracted"
+    EXTRACTION_FAILED = "extraction_failed"
+    AWAITING_RECEIPT = "awaiting_receipt"
+    EXCEPTION = "exception"
+    APPROVED = "approved"
+    REJECTED = "rejected"
+    DUPLICATE = "duplicate"
+
+
+class UserRole(StrEnum):
+    REVIEWER = "reviewer"
+    ADMIN = "admin"
+
+
+class DecisionAction(StrEnum):
+    APPROVE = "approve"
+    REJECT = "reject"
+
+
 class Tolerances(BaseModel):
     price: Decimal = Decimal("0.02")
     total: Decimal = Decimal("0.01")
