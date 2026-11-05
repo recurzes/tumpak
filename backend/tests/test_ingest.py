@@ -93,3 +93,64 @@ def test_upload_is_refused_from_other_machines():
     response = _upload(make_pdf("Invoice " * 20), client=("203.0.113.5", 50000))
 
     assert response.status_code == 403
+
+
+SECRET = "test-secret"
+
+
+@pytest.fixture
+def email_secret(monkeypatch) -> str:
+    monkeypatch.setattr(app.state.settings, "ingest_email_secret", SECRET)
+    return SECRET
+
+
+def _email(data: bytes, headers: dict[str, str] | None = None):
+    # Not from localhost, like n8n in a container: the secret is what lets it in.
+    return TestClient(app, client=("172.17.0.2", 50000)).post(
+        "/ingest/email",
+        files={"file": ("invoice.pdf", data, "application/pdf")},
+        data={"sender": "billing@supplier.example", "subject": "Invoice INV-0003"},
+        headers=headers or {},
+    )
+
+
+def test_email_with_the_secret_creates_an_invoice_with_its_sender(engine, queue, email_secret):
+    response = _email(make_pdf("Invoice INV-0003 " * 10), {"X-Ingest-Secret": email_secret})
+
+    assert response.status_code == 202
+    invoice_id = response.json()["invoice_id"]
+    assert queue.jobs == [("extract_invoice", invoice_id)]
+    with Session(engine) as session:
+        document = session.get(SourceDocument, session.get(Invoice, invoice_id).source_document_id)
+        assert (document.source, document.sender) == ("email", "billing@supplier.example")
+
+
+@pytest.mark.parametrize("headers", [None, {"X-Ingest-Secret": "wrong"}])
+def test_email_without_the_right_secret_is_refused(engine, queue, email_secret, headers):
+    response = _email(make_pdf("Invoice " * 20), headers)
+
+    assert response.status_code == 401
+    assert queue.jobs == []
+
+
+def test_email_is_refused_when_no_secret_is_configured(monkeypatch):
+    monkeypatch.setattr(app.state.settings, "ingest_email_secret", None)
+
+    assert _email(make_pdf("Invoice " * 20), {"X-Ingest-Secret": ""}).status_code == 401
+
+
+def test_a_pdf_uploaded_then_emailed_is_one_invoice(engine, queue, email_secret):
+    pdf = make_pdf("Invoice INV-0004 " * 10)
+
+    uploaded = _upload(pdf)
+    emailed = _email(pdf, {"X-Ingest-Secret": email_secret})
+
+    assert (uploaded.status_code, emailed.status_code) == (202, 200)
+    assert emailed.json() == uploaded.json()
+    assert len(queue.jobs) == 1
+
+
+def test_emailed_non_pdf_is_rejected(queue, email_secret):
+    response = _email(b"MZ\x90\x00 not a pdf at all", {"X-Ingest-Secret": email_secret})
+
+    assert response.status_code == 415
