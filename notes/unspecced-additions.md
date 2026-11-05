@@ -2,6 +2,53 @@
 
 Newest first.
 
+### Unknown vendors go to the exception queue
+
+- **Timestamp:** 2026-11-05T14:21:07+08:00
+- **Commit:** not committed yet (user commits this batch manually; fill in the hash afterwards)
+- **Branch:** `feat/stage-5-ingestion`
+- **PR / Issue:** none
+- **Requested by:** required by `feat/duplicate-guard` (branch 31), settling its gap
+- **Related milestone:** Stage 5 (roadmap Phase D)
+- **Why it's not in the spec:** The spec names `VENDOR_UNKNOWN` but no status for it.
+- **What changed:**
+  - `backend/app/extraction_job.py` - `extracted → exception` with `VENDOR_UNKNOWN` and the vendor name as read in the audit row
+- **DB / env / dependency changes:** none
+- **Status:** active
+- **Notes:** See "Ingestion (stage 5)" in the architecture spec's decision log, including what branches 34, 39 and 40 must do about it.
+
+### `read_pdf_text` also takes bytes
+
+- **Timestamp:** 2026-11-05T14:21:07+08:00
+- **Commit:** not committed yet (user commits this batch manually; fill in the hash afterwards)
+- **Branch:** `feat/stage-5-ingestion`
+- **PR / Issue:** none
+- **Requested by:** required by `feat/extraction-job` (branch 30)
+- **Related milestone:** Stage 5 (roadmap Phase D)
+- **Why it's not in the spec:** Branch 19 specs `read_pdf_text(path)`, but files come back from `Storage` as bytes, and a path would tie the job to disk storage.
+- **What changed:**
+  - `backend/app/pdf_text.py` - accepts `Path | bytes`
+- **DB / env / dependency changes:** none
+- **Status:** active
+- **Notes:** Path callers (accuracy report, tests) are unchanged.
+
+### Worker Docker image and storage location
+
+- **Timestamp:** 2026-11-05T14:21:07+08:00
+- **Commit:** not committed yet (user commits this batch manually; fill in the hash afterwards)
+- **Branch:** `feat/stage-5-ingestion`
+- **PR / Issue:** none
+- **Requested by:** required by `feat/arq-worker-skeleton` (branch 28) and `feat/storage-interface` (branch 26)
+- **Related milestone:** Stage 5 (roadmap Phase D)
+- **Why it's not in the spec:** The worker must run in compose, which needs an image, and the API and worker must find the same files.
+- **What changed:**
+  - `backend/Dockerfile`, `backend/.dockerignore` - uv on Python 3.13 with `tesseract-ocr` for the OCR fallback
+  - `docker-compose.dev.yml` - `worker` service with `backend/` mounted and the database and Redis pointed at their services
+  - `backend/app/config.py` - `storage_dir`, default `storage` (so `backend/storage/`, now in `.gitignore`)
+- **DB / env / dependency changes:** new env var `STORAGE_DIR` (optional); new packages `arq`, `python-multipart`
+- **Status:** active
+- **Notes:** The API runs on the host and the worker in compose. They share files only because both start in `backend/`. Branch 69 can reuse the image.
+
 ### Second LLM adapter and refusal fallback
 
 - **Timestamp:** 2026-10-31T11:46:18+08:00

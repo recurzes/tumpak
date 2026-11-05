@@ -25,5 +25,21 @@ services:
       timeout: 5s
       retries: 10
 
+  worker:
+    build: ./backend
+    command: uv run --frozen --no-dev arq app.worker.WorkerSettings
+    # The code is mounted so edits apply on restart, and storage/ is shared with the API on the host.
+    volumes:
+      - ./backend:/app
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
 volumes:
   postgres_data:

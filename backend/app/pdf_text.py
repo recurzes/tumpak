@@ -26,7 +26,12 @@ def _read_page(page: pymupdf.Page) -> str:
     return text if len(text) >= MIN_TEXT_CHARS else _ocr_page(page).strip()
 
 
-def read_pdf_text(path: Path) -> str:
+def read_pdf_text(source: Path | bytes) -> str:
+    document = (
+        pymupdf.open(stream=source, filetype="pdf")
+        if isinstance(source, bytes)
+        else pymupdf.open(source)
+    )
     # Decided per page, because one scanned page can sit in an otherwise digital PDF.
-    with pymupdf.open(path) as document:
+    with document:
         return "\n\n".join(_read_page(page) for page in document)

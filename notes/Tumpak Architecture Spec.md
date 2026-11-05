@@ -239,6 +239,18 @@ Write the one-page proposal she asked for. Checklist:
 
 Newest first. Branch 25 asks for this section, which didn't exist before.
 
+### Ingestion (stage 5)
+
+- **Tenant:** every upload belongs to the seeded `Demo Tenant` until login exists (branch 55).
+- **What counts as a PDF:** the file must start with `%PDF-`. Filename and content type are ignored. A damaged PDF still gets in and ends in `extraction_failed`, where someone can see it.
+- **Retries:** any error is retried 3 times, after 5, 10 and 20 seconds. That covers provider errors, unreadable files and a lost database. Validation failures are not retried, as the extraction validation entry suggested. Worst case is about 8.6 minutes (4 attempts of 2 LLM calls of 60 seconds, plus waits), under the 10 minutes after which branch 36 re-queues.
+- **`extraction_failed` is a dead end.** Nothing lets a person retry yet. A retry button would add `extraction_failed → queued` to `ALLOWED_TRANSITIONS` in `backend/app/status.py`.
+- **Unknown vendor:** the invoice moves `extracted → exception`, with `VENDOR_UNKNOWN` and the vendor name as read stored in the audit row. `match_results` stays out of it until branch 34. Branch 34 only matches `extracted` invoices, so these skip matching, and branches 39 and 40 must read the reason from the audit row, or branch 34 must write a match result for them.
+- **Vendor names:** matched on name or alias, ignoring case and spacing. Anything else, such as `Inc.` or a typo, must be added as an alias.
+- **Duplicates:** "no second invoice" means no second *active* invoice. The duplicate row keeps its fields and lines, and `duplicate_of_id` points at the original. When two files of one invoice are read at the same moment, the unique index fails the second, and its retry marks it duplicate.
+- **Status changes** set `status_changed_at` (for branch 36) but leave `version` alone. Branch 41 decides what bumps it.
+- **The localhost guard** checks the client address. A proxy on the same machine, such as cloudflared, makes every request look local, so branch 56 must remove the guard before the API is exposed.
+
 ### LLM provider: not chosen yet
 
 - **Status:** open. Branch 25 isn't finished until this entry names a provider.
