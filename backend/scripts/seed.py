@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.config import Settings
 from app.domain import InvoiceStatus
+from app.ingest import DEMO_TENANT_NAME
 from app.models import (
     INVOICE_NUMBER_UNIQUE_WHERE,
     Base,
@@ -23,7 +24,6 @@ from app.models import (
 )
 from scripts.fake_data import DATA_DIR, FakeDataset, read_dataset
 
-DEMO_TENANT_NAME = "Demo Tenant"
 SEED_SOURCE = "seed"
 
 
