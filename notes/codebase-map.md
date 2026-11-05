@@ -4,7 +4,7 @@ Read this before opening code. Fix it in the same change when it's wrong.
 
 ## Project in one paragraph
 
-Tumpak is a three-way-match accounts payable tool for a Philippine distributor. Supplier invoices (PDFs) come in, get read into fields, and are matched against purchase orders and goods receipts. Clean ones are approved by plain code, and the rest go to a reviewer with reason codes. Stack: Python 3.13, FastAPI, SQLAlchemy 2 + Alembic on Postgres 17, ARQ workers on Redis, pymupdf + Tesseract for text, an LLM (Anthropic or OpenAI, `fake` by default) for field extraction. Run it with `make up` (Postgres, Redis, worker), `make seed`, then `cd backend && uv run uvicorn app.main:app --reload` (the `fastapi` CLI isn't installed). Email intake: `docker compose -f docker-compose.dev.yml --profile email up -d n8n`, see `n8n/README.md`. Tests: `cd backend && uv run pytest` (needs Postgres up; OCR tests need `tesseract` on the PATH).
+Tumpak is a three-way-match accounts payable tool for a Philippine distributor. Supplier invoices (PDFs) come in, get read into fields, and are matched against purchase orders and goods receipts. Clean ones are approved by plain code, and the rest go to a reviewer with reason codes. Stack: Python 3.13, FastAPI, SQLAlchemy 2 + Alembic on Postgres 17, ARQ workers on Redis, pymupdf + Tesseract for text, an LLM (Anthropic or OpenAI, `fake` by default) for field extraction; a React review screen in `frontend/` (Vite, TypeScript, TanStack Query, React Router). Run it with `make up` (Postgres, Redis, worker), `make seed`, then `cd backend && uv run uvicorn app.main:app --reload` (the `fastapi` CLI isn't installed). Review screen: `cd frontend && npm install && npm run dev`, then open http://localhost:5173. Email intake: `docker compose -f docker-compose.dev.yml --profile email up -d n8n`, see `n8n/README.md`. Tests: `cd backend && uv run pytest` (needs Postgres up; OCR tests need `tesseract` on the PATH) and `cd frontend && npm test`.
 
 ## Domain folders
 
@@ -89,6 +89,44 @@ Tumpak is a three-way-match accounts payable tool for a Philippine distributor. 
   - Review endpoints don't filter by tenant, and human decisions have `decided_by_user_id` NULL with audit actor `reviewer`, until branch 56.
   - Review responses are pre-dumped with Pydantic's JSON mode so decimals stay strings; FastAPI's own encoder would turn them into floats.
 
+### `frontend/`
+
+- **Purpose:** the clerk's review screen: the queue, one invoice beside its PO and receipts, decisions, uploads, exports.
+- **Contents:**
+  - `src/main.tsx` - query client, routes (`/` queue, `/invoices/:id` detail), layout with the `/healthz` indicator
+  - `src/api.ts` - `api()` / `request()` / `postJson()` fetch helpers, `ApiError` (message + HTTP status), response types; base URL from `VITE_API_URL` (default `/api`)
+  - `src/Queue.tsx` - tabs, table, Load more, `UploadButton`, `ExportPanel`
+  - `src/Detail.tsx` - header, two columns, `LineComparison`, `DecisionPanel` (approve/reject, 409 handling), `AuditPanel`
+  - `src/format.ts` - status labels, `reasonSentences`, `compareLines`, peso formatting; tested in `format.test.ts`
+  - `src/ui.tsx` - `ErrorBanner`, `ReasonBadges`, `StatusTag`, `Skeleton`
+  - `src/styles.css` - all styles, plain CSS
+  - `vite.config.ts` - dev proxy `/api` → `http://127.0.0.1:8000` (prefix stripped)
+- **Core functions:**
+  - `reasonSentences()` in `format.ts`
+    - **What it does:** turns reason codes into sentences, one per match detail when the details are at hand ("SKU-1: price ₱103.40 is 3.4% above PO price ₱100.00"), else one plain sentence per code.
+    - **Feature context:** no raw code like `PRICE_OVER_TOLERANCE` reaches the clerk (branch 46). The queue has no details, so it shows the plain sentences.
+    - **Talking point:** "the engine speaks in codes; this is where they become something a clerk can act on."
+  - `compareLines()` in `format.ts`
+    - **What it does:** lines invoice lines up with PO lines by SKU, then adds PO lines that weren't billed, with received quantities summed over receipts. Price and quantity flags come only from the match details.
+    - **Feature context:** shows exactly which cell is out of tolerance (branch 48).
+    - **Talking point:** "the screen never re-checks tolerances itself, so it can't disagree with the engine."
+  - `DecisionPanel` in `Detail.tsx`
+    - **What it does:** approve or reject (reject needs a reason) with an optional note, sending back the detail's `version`; on success back to the queue, on 409 "Someone already decided this" and a reload.
+    - **Feature context:** branches 49 and 50, the user-facing half of `review.decide`.
+    - **Talking point:** "a lost race shows a message and the winner's decision, never a silent failure."
+- **Depends on:** the review, upload and export endpoints in `backend/app/main.py`.
+- **Used by:** clerks in a browser.
+- **Add a feature here by:**
+  1. Add the response type and call in `api.ts`.
+  2. Fetch it with `useQuery` / `useMutation` in the page that shows it; invalidate `["invoices"]`, `["invoice", id]` or `["audit", id]` after a change.
+  3. Put pure display logic in `format.ts` with a test.
+- **Gotchas:**
+  - Vite listens on `localhost` only. Keep it that way: the API's `localhost_only` guard sees the proxy, not the browser.
+  - Money and quantities are strings end to end; only percentages are computed with `Number`.
+  - A stopped API comes back from the proxy as a plain-text 502; `api()` turns it into a readable error.
+  - No polling: an uploaded invoice's status changes show on the next refetch (window focus or navigation).
+  - Exports are plain links, so their errors (such as a bad range) open as a JSON page instead of a banner.
+
 ### `backend/migrations/`
 
 - **Purpose:** Alembic schema history.
@@ -130,6 +168,8 @@ Tumpak is a three-way-match accounts payable tool for a Philippine distributor. 
 - `docker-compose.dev.yml` - Postgres, Redis (both bound to 127.0.0.1), the worker, and n8n on 127.0.0.1:5678 behind the opt-in `email` profile
 - `.env.example` - copy to `.env`; database, Redis, extractor, API key and `INGEST_EMAIL_SECRET` settings
 - `backend/pyproject.toml`, `backend/uv.lock` - dependencies (uv)
+- `frontend/package.json`, `frontend/package-lock.json` - frontend dependencies and scripts (`dev`, `build`, `test`)
+- `frontend/.env.example` - `VITE_API_URL`
 - `backend/Dockerfile` - worker image (includes Tesseract)
 - `backend/alembic.ini` - Alembic config
 - `ruff.toml`, `.pre-commit-config.yaml`, `.editorconfig` - lint and format
@@ -145,7 +185,6 @@ Tumpak is a three-way-match accounts payable tool for a Philippine distributor. 
 - `docs/spike-ocr.md` - OCR spike findings
 - `notes/` - specs, roadmap, per-branch backend specs, this map, the unspecced-additions log
 - `n8n/` - `email-intake.json` (IMAP test inbox → one item per PDF attachment → `POST /ingest/email`, no credentials in it) and a README with setup steps; mounted read-only at `/workflows` in the n8n container
-- `frontend/` - empty placeholder for later stages
 
 ## How domains connect
 
@@ -156,6 +195,7 @@ Tumpak is a three-way-match accounts payable tool for a Philippine distributor. 
 - Review: `main` endpoints → `review.*` (sync, FastAPI runs them in a thread) → `match_job._load_po` for the detail's PO and receipts; `review.decide` → `status.transition` + `audit.write_audit`.
 - Cron: `sweep_invoices` every 5 minutes → `sweeper.sweep` → queue `extract_invoice` for re-queued invoices.
 - Every status change → `status.transition` → `audit.write_audit`.
+- Review screen: browser → Vite dev proxy `/api` → `main` review, upload and export endpoints; queries refetch after a decision or upload.
 
 ## Where to add things
 
@@ -168,7 +208,9 @@ Tumpak is a three-way-match accounts payable tool for a Philippine distributor. 
 - New background job? A function in `worker.py`, added to `WorkerSettings.functions` or `cron_jobs`.
 - New CSV import? `imports.py`, reusing `_parse` and `upsert`; document it in `docs/csv-formats.md`.
 - New LLM provider? `llm_extractor.py` and `extraction.get_extractor`.
+- New screen or panel? `frontend/src/`, a route in `main.tsx`, the call in `api.ts`.
+- New reason code? Also add its sentence to `GENERIC` (and `fromDetail` if it has details) in `frontend/src/format.ts`.
 
 ---
 
-Last verified: 2026-11-05T18:22:02+08:00 at `9fa343e` plus the uncommitted stage 8 batch on `feat/stage-8-review-api`.
+Last verified: 2026-11-05T18:37:59+08:00 at `01d6ee1` plus the uncommitted stage 9 batch on `feat/stage-9-review-screen`.

@@ -2,6 +2,51 @@
 
 Newest first.
 
+### "All" tab in the queue
+
+- **Timestamp:** 2026-11-05T18:37:59+08:00
+- **Commit:** not committed yet (user commits this batch manually; fill in the hash afterwards)
+- **Branch:** `feat/stage-9-review-screen`
+- **PR / Issue:** none
+- **Requested by:** user in chat, settling the tab gap in `feat/ui-queue-list` (45) and `feat/ui-upload-button` (51)
+- **Related milestone:** Stage 9 (roadmap Phase H)
+- **Why it's not in the spec:** The four spec'd tabs don't show `queued`, `processing`, `rejected` or `duplicate`, so an uploaded or rejected invoice vanished from the screen.
+- **What changed:**
+  - `frontend/src/Queue.tsx` - a fifth tab, "All", calling `GET /invoices` with no status; the upload notice links to the new invoice and points to this tab
+- **DB / env / dependency changes:** none
+- **Status:** active
+- **Notes:** Every tab shows a status column, so mixed statuses in "All" stay readable.
+
+### Queue badges use plain sentences, not match details
+
+- **Timestamp:** 2026-11-05T18:37:59+08:00
+- **Commit:** not committed yet (user commits this batch manually; fill in the hash afterwards)
+- **Branch:** `feat/stage-9-review-screen`
+- **PR / Issue:** none
+- **Requested by:** required by `feat/ui-reason-labels` (46); the list response has codes only
+- **Related milestone:** Stage 9 (roadmap Phase H)
+- **Why it's not in the spec:** Branch 46 builds sentences from the match details in both list and detail, but branch 39's list returns no details.
+- **What changed:**
+  - `frontend/src/format.ts` - `reasonSentences` falls back to one plain sentence per code ("A price is above the PO"); the detail page passes the details for exact ones
+- **DB / env / dependency changes:** none
+- **Status:** active
+- **Notes:** Adding `details` to the list response would make the queue exact too, at the cost of a bigger payload.
+
+### "Open original PDF" link on the detail page
+
+- **Timestamp:** 2026-11-05T18:37:59+08:00
+- **Commit:** not committed yet (user commits this batch manually; fill in the hash afterwards)
+- **Branch:** `feat/stage-9-review-screen`
+- **PR / Issue:** none
+- **Requested by:** user in chat (stage 8), to use the `GET /invoices/{id}/document` endpoint added then; branch 47 points to that note
+- **Related milestone:** Stage 9 (roadmap Phase H)
+- **Why it's not in the spec:** The endpoint itself is unspecced, so the link to it is too.
+- **What changed:**
+  - `frontend/src/Detail.tsx` - a link in the header opening the PDF in a new tab
+- **DB / env / dependency changes:** none
+- **Status:** active
+- **Notes:** none
+
 ### Queue and detail fall back to the audit trail for reason codes
 
 - **Timestamp:** 2026-11-05T18:22:02+08:00
