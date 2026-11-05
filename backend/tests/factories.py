@@ -1,3 +1,4 @@
+import pymupdf
 from sqlalchemy.orm import Session
 
 from app.models import Invoice, SourceDocument, Tenant, Vendor
@@ -27,3 +28,11 @@ def make_invoice(session: Session, tenant: Tenant, file_hash: str, **fields) -> 
     session.add(invoice)
     session.flush()
     return invoice
+
+
+def make_pdf(text: str) -> bytes:
+    """A digital PDF holding `text`. Over 100 characters of text skips OCR."""
+    with pymupdf.open() as document:
+        page = document.new_page()
+        page.insert_textbox(page.rect + (36, 36, -36, -36), text)
+        return document.tobytes()
