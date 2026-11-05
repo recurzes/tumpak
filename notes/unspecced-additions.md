@@ -2,6 +2,22 @@
 
 Newest first.
 
+### n8n runs in the dev compose behind an `email` profile
+
+- **Timestamp:** 2026-11-05T18:05:25+08:00
+- **Commit:** not committed yet (user commits this batch manually; fill in the hash afterwards)
+- **Branch:** `feat/stage-7-email-intake`
+- **PR / Issue:** none
+- **Requested by:** user in chat, settling the "where n8n runs" gap in `feat/n8n-email-workflow` (branch 38)
+- **Related milestone:** Stage 7 (roadmap Phase F)
+- **Why it's not in the spec:** n8n is in neither the dev compose (02) nor the prod compose (69).
+- **What changed:**
+  - `docker-compose.dev.yml` - `n8n` service (`n8nio/n8n:1.88.0`), profile `email`, 127.0.0.1:5678, `n8n_data` volume, `./n8n` mounted at `/workflows`, `host.docker.internal` mapped to the host
+  - `n8n/README.md` - setup: secret, start, import, credentials, activate
+- **DB / env / dependency changes:** new `INGEST_EMAIL_SECRET` env var (spec'd by branch 37); new Docker volume `n8n_data`
+- **Status:** active
+- **Notes:** Prod compose (69) still needs its own n8n service. The email subject is accepted by `/ingest/email` but not stored (no column), also decided in chat.
+
 ### Invoices waiting over 5 days move to exception
 
 - **Timestamp:** 2026-11-05T17:37:43+08:00

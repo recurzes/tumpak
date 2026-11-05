@@ -4,7 +4,7 @@ Read this before opening code. Fix it in the same change when it's wrong.
 
 ## Project in one paragraph
 
-Tumpak is a three-way-match accounts payable tool for a Philippine distributor. Supplier invoices (PDFs) come in, get read into fields, and are matched against purchase orders and goods receipts. Clean ones are approved by plain code, and the rest go to a reviewer with reason codes. Stack: Python 3.13, FastAPI, SQLAlchemy 2 + Alembic on Postgres 17, ARQ workers on Redis, pymupdf + Tesseract for text, an LLM (Anthropic or OpenAI, `fake` by default) for field extraction. Run it with `make up` (Postgres, Redis, worker), `make seed`, then `cd backend && uv run fastapi dev app/main.py`. Tests: `cd backend && uv run pytest` (needs Postgres up; OCR tests need `tesseract` on the PATH).
+Tumpak is a three-way-match accounts payable tool for a Philippine distributor. Supplier invoices (PDFs) come in, get read into fields, and are matched against purchase orders and goods receipts. Clean ones are approved by plain code, and the rest go to a reviewer with reason codes. Stack: Python 3.13, FastAPI, SQLAlchemy 2 + Alembic on Postgres 17, ARQ workers on Redis, pymupdf + Tesseract for text, an LLM (Anthropic or OpenAI, `fake` by default) for field extraction. Run it with `make up` (Postgres, Redis, worker), `make seed`, then `cd backend && uv run uvicorn app.main:app --reload` (the `fastapi` CLI isn't installed). Email intake: `docker compose -f docker-compose.dev.yml --profile email up -d n8n`, see `n8n/README.md`. Tests: `cd backend && uv run pytest` (needs Postgres up; OCR tests need `tesseract` on the PATH).
 
 ## Domain folders
 
@@ -12,14 +12,14 @@ Tumpak is a three-way-match accounts payable tool for a Philippine distributor. 
 
 - **Purpose:** the whole backend: API, worker jobs, matching engine, database models.
 - **Contents:**
-  - `main.py` - FastAPI app: `/healthz`, `/invoices/upload`, `/admin/imports/purchase-orders`, `/admin/imports/receipts`, and the temporary `localhost_only` guard
+  - `main.py` - FastAPI app: `/healthz`, `/invoices/upload`, `/ingest/email`, `/admin/imports/purchase-orders`, `/admin/imports/receipts`; the temporary `localhost_only` guard and `email_secret` check (`X-Ingest-Secret`, until branch 58); `_ingest`, the PDF check and dedupe shared by upload and email
   - `worker.py` - ARQ worker: `extract_invoice` (extract then match), `rematch_invoice`, and the `sweep_invoices` cron every 5 minutes
   - `domain.py` - plain Pydantic types and enums: invoice, PO, receipt, `ReasonCode`, `InvoiceStatus`, `Tolerances`, `MatchResult`, `MatchDetail`
   - `matching.py` - the pure three-way match
   - `match_job.py` - runs the match against the database and records the decision
   - `imports.py` - CSV imports for POs and receipts, plus the shared `upsert` helper
   - `sweeper.py` - re-queues stuck invoices and flags long waits for a receipt
-  - `ingest.py` - stores an uploaded PDF and creates a `queued` invoice; `demo_tenant_id`
+  - `ingest.py` - stores an uploaded or emailed PDF and creates a `queued` invoice, deduped by file hash; `demo_tenant_id`
   - `extraction_job.py` - PDF → text → LLM → validated fields → `extracted`; duplicate and unknown-vendor checks
   - `extraction.py` - `Extractor` protocol, `FakeExtractor`, `get_extractor`
   - `llm_extractor.py` - Anthropic and OpenAI extractors with a JSON schema
@@ -69,6 +69,7 @@ Tumpak is a three-way-match accounts payable tool for a Philippine distributor. 
   4. Change status only through `transition()`.
 - **Gotchas:**
   - `localhost_only` trusts the client address; a proxy on the same machine defeats it.
+  - `/ingest/email` refuses everything while `INGEST_EMAIL_SECRET` is empty. The subject is accepted but not stored.
   - Every file belongs to `Demo Tenant` until login (branch 55).
   - Tests that patch `app.state` must use `monkeypatch.setattr(..., raising=False)`: undo deletes Starlette `State` attributes.
   - If `run_match` keeps failing after extraction, the invoice stays `extracted`; the sweeper doesn't look at that status.
@@ -105,13 +106,13 @@ Tumpak is a three-way-match accounts payable tool for a Philippine distributor. 
 
 - **Purpose:** pytest suite. Each DB test gets a freshly migrated `tumpak_test` database.
 - **Contents:** one `test_<module>.py` per app module; `conftest.py` (database fixtures), `factories.py` (`make_tenant`, `make_vendor`, `make_invoice`, `make_pdf`), `fixtures/pdfs/`.
-- **Gotchas:** on some Windows machines `localhost` stalls on IPv6; set `DATABASE_URL=postgresql://tumpak:tumpak@127.0.0.1:5432/tumpak` if DB tests hang.
+- **Gotchas:** on some Windows machines `localhost` stalls on IPv6; set `DATABASE_URL=postgresql://tumpak:tumpak@127.0.0.1:5432/tumpak` if DB tests hang (and `REDIS_URL=redis://127.0.0.1:6379/0` if the API times out on startup).
 
 ## Root files
 
 - `Makefile` - `up`, `down`, `migrate`, `seed`
-- `docker-compose.dev.yml` - Postgres, Redis (both bound to 127.0.0.1) and the worker
-- `.env.example` - copy to `.env`; database, Redis, extractor and API key settings
+- `docker-compose.dev.yml` - Postgres, Redis (both bound to 127.0.0.1), the worker, and n8n on 127.0.0.1:5678 behind the opt-in `email` profile
+- `.env.example` - copy to `.env`; database, Redis, extractor, API key and `INGEST_EMAIL_SECRET` settings
 - `backend/pyproject.toml`, `backend/uv.lock` - dependencies (uv)
 - `backend/Dockerfile` - worker image (includes Tesseract)
 - `backend/alembic.ini` - Alembic config
@@ -127,11 +128,13 @@ Tumpak is a three-way-match accounts payable tool for a Philippine distributor. 
 - `docs/csv-formats.md` - PO and receipt CSV columns, for whoever prepares the files
 - `docs/spike-ocr.md` - OCR spike findings
 - `notes/` - specs, roadmap, per-branch backend specs, this map, the unspecced-additions log
-- `frontend/`, `n8n/` - empty placeholders for later stages
+- `n8n/` - `email-intake.json` (IMAP test inbox → one item per PDF attachment → `POST /ingest/email`, no credentials in it) and a README with setup steps; mounted read-only at `/workflows` in the n8n container
+- `frontend/` - empty placeholder for later stages
 
 ## How domains connect
 
-- Upload: `main.upload_invoice` → `ingest.ingest_pdf` → queue `extract_invoice`.
+- Upload: `main.upload_invoice` → `main._ingest` → `ingest.ingest_pdf` → queue `extract_invoice`.
+- Email: n8n workflow → `main.ingest_email` (secret header) → `main._ingest` → same path as upload, with `source='email'` and the sender.
 - Worker: `extract_invoice` → `extraction_job.run_extraction` → if `extracted`, `match_job.run_match` → `matching.match_invoice`.
 - Receipts: `main.import_receipts_csv` → `imports.import_receipts` commits → queue `rematch_invoice` per waiting invoice → `run_match`.
 - Cron: `sweep_invoices` every 5 minutes → `sweeper.sweep` → queue `extract_invoice` for re-queued invoices.
@@ -143,10 +146,11 @@ Tumpak is a three-way-match accounts payable tool for a Philippine distributor. 
 - New status or status move? `domain.InvoiceStatus` and `status.ALLOWED_TRANSITIONS`, plus the check constraint via a migration.
 - New table or column? `models.py` + a migration in `backend/migrations/versions/`.
 - New endpoint? `main.py`, logic in its own module.
+- New intake channel? An endpoint calling `main._ingest` with its own `source`, so dedupe stays shared.
 - New background job? A function in `worker.py`, added to `WorkerSettings.functions` or `cron_jobs`.
 - New CSV import? `imports.py`, reusing `_parse` and `upsert`; document it in `docs/csv-formats.md`.
 - New LLM provider? `llm_extractor.py` and `extraction.get_extractor`.
 
 ---
 
-Last verified: 2026-11-05T17:37:43+08:00 at `4dc9e01` plus the uncommitted stage 6 batch on `feat/stage-6-matching-wired`.
+Last verified: 2026-11-05T18:05:25+08:00 at `3d3b668` plus the uncommitted stage 7 batch on `feat/stage-7-email-intake`.

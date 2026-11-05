@@ -1,0 +1,57 @@
+{
+  "name": "Tumpak email intake",
+  "nodes": [
+    {
+      "parameters": {
+        "mailbox": "INBOX",
+        "postProcessAction": "read",
+        "downloadAttachments": true,
+        "options": {}
+      },
+      "name": "Test inbox",
+      "type": "n8n-nodes-base.emailReadImap",
+      "typeVersion": 2,
+      "position": [0, 0],
+      "id": "6a1e0f6e-4c55-4c3b-9f0e-1f2a3b4c5d01"
+    },
+    {
+      "parameters": {
+        "jsCode": "// One item per PDF attachment, so each becomes its own POST. The backend checks the bytes too.\nconst out = [];\nfor (const item of $input.all()) {\n  const from = item.json.from;\n  const sender = typeof from === 'string' ? from : (from?.text ?? '');\n  for (const attachment of Object.values(item.binary ?? {})) {\n    const isPdf = attachment.mimeType === 'application/pdf' || (attachment.fileName ?? '').toLowerCase().endsWith('.pdf');\n    if (isPdf) out.push({ json: { sender, subject: item.json.subject ?? '' }, binary: { file: attachment } });\n  }\n}\nreturn out;"
+      },
+      "name": "PDF attachments only",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [240, 0],
+      "id": "6a1e0f6e-4c55-4c3b-9f0e-1f2a3b4c5d02"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:8000/ingest/email",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            { "parameterType": "formBinaryData", "name": "file", "inputDataFieldName": "file" },
+            { "name": "sender", "value": "={{ $json.sender }}" },
+            { "name": "subject", "value": "={{ $json.subject }}" }
+          ]
+        },
+        "options": {}
+      },
+      "name": "POST /ingest/email",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 0],
+      "id": "6a1e0f6e-4c55-4c3b-9f0e-1f2a3b4c5d03"
+    }
+  ],
+  "connections": {
+    "Test inbox": { "main": [[{ "node": "PDF attachments only", "type": "main", "index": 0 }]] },
+    "PDF attachments only": { "main": [[{ "node": "POST /ingest/email", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1" },
+  "active": false
+}
