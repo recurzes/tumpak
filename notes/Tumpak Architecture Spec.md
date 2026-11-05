@@ -239,6 +239,19 @@ Write the one-page proposal she asked for. Checklist:
 
 Newest first. Branch 25 asks for this section, which didn't exist before.
 
+### Review API (stage 8)
+
+- **Who can decide (gap in 41):** a person can approve or reject only an `exception` invoice. Anything else, or a stale `version`, gets 409.
+- **Version:** only a person's decision bumps `version`, in the same conditional UPDATE that checks version and status. System status changes still leave it alone; the status check covers them.
+- **Actor (gap in 41):** the audit actor is `reviewer` and `decided_by_user_id` stays NULL until branch 56. Until then a NULL there no longer always means the system decided; the audit actor tells them apart.
+- **Reject reason:** free text in the new `decisions.reason` column and the `decided` audit row.
+- **Reason codes (39, 40):** the latest match result's codes; with no match result, the latest `reason_code` in the audit trail (`VENDOR_UNKNOWN`, `DUPLICATE`, `EXTRACTION_UNRELIABLE`).
+- **Original PDF (gap in 40):** served at `GET /invoices/{id}/document`.
+- **Pagination:** newest first by `created_at`, then `id`. The cursor is `<microseconds since epoch>_<id>`, safe in a URL as is.
+- **Money in JSON:** decimals are strings, as in the audit log.
+- **Exports:** `from` and `to` are required Manila calendar days (UTC+8, both ends included). The approved export uses the time the invoice became `approved`. Times are written in Manila time. Text starting with `=`, `+`, `-`, `@`, tab or CR gets a leading `'`; numbers are left alone. Files start with a UTF-8 BOM so Excel keeps `ñ`.
+- **No tenant filter yet:** every endpoint sees every tenant. Branch 56 scopes them to the user's tenant.
+
 ### Matching wired (stage 6)
 
 - **Match details:** `match_invoice` also returns one detail per failing line: reason code, SKU, expected and actual. Price: PO unit price vs invoice unit price. Quantity: total received vs total billed for the SKU. Total: matched pre-tax total vs invoice subtotal, with no SKU. `PO_NOT_FOUND` and `NO_RECEIPT` have no details. Stored as JSON strings in `match_results.details` for branches 46 and 48.

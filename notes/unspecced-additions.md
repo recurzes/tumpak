@@ -2,6 +2,53 @@
 
 Newest first.
 
+### Queue and detail fall back to the audit trail for reason codes
+
+- **Timestamp:** 2026-11-05T18:22:02+08:00
+- **Commit:** not committed yet (user commits this batch manually; fill in the hash afterwards)
+- **Branch:** `feat/stage-8-review-api`
+- **PR / Issue:** none
+- **Requested by:** user in chat, settling the unknown-vendor gap left by stage 5 for branches 39 and 40
+- **Related milestone:** Stage 8 (roadmap Phase G)
+- **Why it's not in the spec:** Branch 39 says reason codes come from the latest match result only, but unknown-vendor, duplicate and unreadable invoices never get one.
+- **What changed:**
+  - `backend/app/review.py` - `_reason_codes`: latest match result's codes, else the latest `reason_code` in the invoice's audit rows
+- **DB / env / dependency changes:** none
+- **Status:** active
+- **Notes:** none
+
+### `decisions.reason` column for rejections
+
+- **Timestamp:** 2026-11-05T18:22:02+08:00
+- **Commit:** not committed yet (user commits this batch manually; fill in the hash afterwards)
+- **Branch:** `feat/stage-8-review-api`
+- **PR / Issue:** none
+- **Requested by:** user in chat; required by `feat/api-approve-reject` (branch 41), whose reject call takes a `reason`
+- **Related milestone:** Stage 8 (roadmap Phase G)
+- **Why it's not in the spec:** Branch 15 gave `decisions` a `note` but nowhere to keep a reject reason.
+- **What changed:**
+  - `backend/migrations/versions/0005_decision_reason.py` - nullable `reason` text column
+  - `backend/app/models.py` - `Decision.reason`
+- **DB / env / dependency changes:** migration `0005`
+- **Status:** active
+- **Notes:** Free text, not a `ReasonCode`. Also stored in the `decided` audit row.
+
+### `GET /invoices/{id}/document` serves the original PDF
+
+- **Timestamp:** 2026-11-05T18:22:02+08:00
+- **Commit:** not committed yet (user commits this batch manually; fill in the hash afterwards)
+- **Branch:** `feat/stage-8-review-api`
+- **PR / Issue:** none
+- **Requested by:** user in chat, settling the spec gap in `feat/api-invoice-detail` (branch 40)
+- **Related milestone:** Stage 8 (roadmap Phase G)
+- **Why it's not in the spec:** No branch serves the PDF, so a clerk couldn't check a suspected misread against the source.
+- **What changed:**
+  - `backend/app/review.py` - `invoice_document` reads the file through `Storage`
+  - `backend/app/main.py` - the endpoint, `application/pdf`, behind `localhost_only`
+- **DB / env / dependency changes:** none
+- **Status:** active
+- **Notes:** Branch 56 must put it behind the same role check as the detail endpoint.
+
 ### n8n runs in the dev compose behind an `email` profile
 
 - **Timestamp:** 2026-11-05T18:05:25+08:00

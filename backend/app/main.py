@@ -1,16 +1,30 @@
 import secrets
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Iterator
 from contextlib import asynccontextmanager
-from typing import Annotated
+from datetime import date
+from typing import Annotated, Any
 
 from arq import create_pool
 from arq.connections import RedisSettings
-from fastapi import Depends, FastAPI, Form, Header, HTTPException, Request, Response, UploadFile
+from fastapi import (
+    Depends,
+    FastAPI,
+    Form,
+    Header,
+    HTTPException,
+    Query,
+    Request,
+    Response,
+    UploadFile,
+)
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse
+from pydantic import BaseModel, Field
 from sqlalchemy import create_engine
 
+from app import review
 from app.config import Settings
+from app.domain import DecisionAction, InvoiceStatus
 from app.extraction import get_extractor
 from app.imports import ImportRejected, import_purchase_orders, import_receipts
 from app.ingest import ingest_pdf
@@ -117,3 +131,82 @@ async def import_receipts_csv(file: UploadFile, request: Request) -> dict[str, i
     for invoice_id in waiting:
         await state.queue.enqueue_job("rematch_invoice", invoice_id)
     return {"imported_rows": rows, "rematches_queued": len(waiting)}
+
+
+class Approval(BaseModel):
+    version: int
+    note: str | None = None
+
+
+class Rejection(Approval):
+    reason: str = Field(min_length=1)
+
+
+@app.get("/invoices", dependencies=[Depends(localhost_only)])
+def list_invoices(
+    request: Request,
+    status: InvoiceStatus | None = None,
+    cursor: str | None = None,
+    limit: Annotated[int, Query(ge=1, le=200)] = 50,
+) -> dict[str, Any]:
+    return review.list_invoices(request.app.state.engine, status, cursor, limit)
+
+
+@app.get("/invoices/{invoice_id}", dependencies=[Depends(localhost_only)])
+def get_invoice(invoice_id: int, request: Request) -> dict[str, Any]:
+    return review.invoice_detail(request.app.state.engine, invoice_id)
+
+
+@app.get("/invoices/{invoice_id}/document", dependencies=[Depends(localhost_only)])
+def get_invoice_document(invoice_id: int, request: Request) -> Response:
+    state = request.app.state
+    return Response(
+        review.invoice_document(state.engine, state.storage, invoice_id),
+        media_type="application/pdf",
+    )
+
+
+@app.get("/invoices/{invoice_id}/audit", dependencies=[Depends(localhost_only)])
+def get_invoice_audit(invoice_id: int, request: Request) -> list[dict[str, Any]]:
+    return review.audit_trail(request.app.state.engine, invoice_id)
+
+
+@app.post("/invoices/{invoice_id}/approve", dependencies=[Depends(localhost_only)])
+def approve_invoice(invoice_id: int, body: Approval, request: Request) -> dict[str, Any]:
+    return review.decide(
+        request.app.state.engine, invoice_id, DecisionAction.APPROVE, body.version, body.note
+    )
+
+
+@app.post("/invoices/{invoice_id}/reject", dependencies=[Depends(localhost_only)])
+def reject_invoice(invoice_id: int, body: Rejection, request: Request) -> dict[str, Any]:
+    return review.decide(
+        request.app.state.engine,
+        invoice_id,
+        DecisionAction.REJECT,
+        body.version,
+        body.note,
+        body.reason,
+    )
+
+
+def _csv(rows: Iterator[str], filename: str) -> StreamingResponse:
+    return StreamingResponse(
+        rows,
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+DateFrom = Annotated[date, Query(alias="from")]
+DateTo = Annotated[date, Query(alias="to")]
+
+
+@app.get("/exports/approved.csv", dependencies=[Depends(localhost_only)])
+def export_approved(request: Request, start: DateFrom, end: DateTo) -> StreamingResponse:
+    return _csv(review.export_approved(request.app.state.engine, start, end), "approved.csv")
+
+
+@app.get("/exports/audit.csv", dependencies=[Depends(localhost_only)])
+def export_audit(request: Request, start: DateFrom, end: DateTo) -> StreamingResponse:
+    return _csv(review.export_audit(request.app.state.engine, start, end), "audit.csv")

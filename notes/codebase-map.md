@@ -12,11 +12,12 @@ Tumpak is a three-way-match accounts payable tool for a Philippine distributor. 
 
 - **Purpose:** the whole backend: API, worker jobs, matching engine, database models.
 - **Contents:**
-  - `main.py` - FastAPI app: `/healthz`, `/invoices/upload`, `/ingest/email`, `/admin/imports/purchase-orders`, `/admin/imports/receipts`; the temporary `localhost_only` guard and `email_secret` check (`X-Ingest-Secret`, until branch 58); `_ingest`, the PDF check and dedupe shared by upload and email
+  - `main.py` - FastAPI app: `/healthz`, `/invoices/upload`, `/ingest/email`, `/admin/imports/purchase-orders`, `/admin/imports/receipts`, and the review API (`GET /invoices`, `GET /invoices/{id}`, `/{id}/document`, `/{id}/audit`, `POST /{id}/approve`, `/{id}/reject`, `GET /exports/approved.csv`, `/exports/audit.csv`); the temporary `localhost_only` guard and `email_secret` check (`X-Ingest-Secret`, until branch 58); `_ingest`, the PDF check and dedupe shared by upload and email
   - `worker.py` - ARQ worker: `extract_invoice` (extract then match), `rematch_invoice`, and the `sweep_invoices` cron every 5 minutes
   - `domain.py` - plain Pydantic types and enums: invoice, PO, receipt, `ReasonCode`, `InvoiceStatus`, `Tolerances`, `MatchResult`, `MatchDetail`
   - `matching.py` - the pure three-way match
   - `match_job.py` - runs the match against the database and records the decision
+  - `review.py` - the review API's logic: queue with keyset pages, one invoice in full, the original PDF, approve/reject, audit trail, streamed CSV exports
   - `imports.py` - CSV imports for POs and receipts, plus the shared `upsert` helper
   - `sweeper.py` - re-queues stuck invoices and flags long waits for a receipt
   - `ingest.py` - stores an uploaded or emailed PDF and creates a `queued` invoice, deduped by file hash; `demo_tenant_id`
@@ -52,6 +53,18 @@ Tumpak is a three-way-match accounts payable tool for a Philippine distributor. 
     - **What it does:** `queued → processing → extracted` (or `extraction_failed`, `duplicate`, or `exception` for an unknown vendor). The slow LLM call runs outside any transaction.
     - **Feature context:** turns a PDF into invoice fields and lines (branch 30).
     - **Talking point:** "PII is stripped before the text leaves the building, and a misread invoice never reaches the matcher."
+  - `decide()` in `review.py`
+    - **What it does:** one conditional UPDATE (`id`, `version`, status `exception`) bumps the version; no row means 404 or 409. Then the status change, the decision and the audit rows, all in one transaction.
+    - **Feature context:** approve and reject (branch 41). Two people clicking at once get one 200 and one 409.
+    - **Talking point:** "the database decides who was first, so a double approval can't happen."
+  - `list_invoices()` / `invoice_detail()` in `review.py`
+    - **What it does:** the queue, newest first with a `<micros>_<id>` cursor, and everything for one invoice: lines, PO, receipts, latest match result and decision, `version`. Reason codes come from the latest match result, else from the audit trail.
+    - **Feature context:** the data for the queue and review screens (branches 39, 40).
+    - **Talking point:** "one call gives the review screen everything, including the version it must send back."
+  - `export_approved()` / `export_audit()` in `review.py`
+    - **What it does:** streams CSV rows for a Manila date range, escaping text that Excel would run as a formula.
+    - **Feature context:** how finance takes data out in V1 (branch 43).
+    - **Talking point:** "rows go out as they're read, so a big export never sits in memory."
   - `transition()` in `status.py`
     - **What it does:** refuses illegal status changes, sets `status_changed_at`, and writes an audit row. Never commits.
     - **Feature context:** every status change goes through here (branch 29).
@@ -73,6 +86,8 @@ Tumpak is a three-way-match accounts payable tool for a Philippine distributor. 
   - Every file belongs to `Demo Tenant` until login (branch 55).
   - Tests that patch `app.state` must use `monkeypatch.setattr(..., raising=False)`: undo deletes Starlette `State` attributes.
   - If `run_match` keeps failing after extraction, the invoice stays `extracted`; the sweeper doesn't look at that status.
+  - Review endpoints don't filter by tenant, and human decisions have `decided_by_user_id` NULL with audit actor `reviewer`, until branch 56.
+  - Review responses are pre-dumped with Pydantic's JSON mode so decimals stay strings; FastAPI's own encoder would turn them into floats.
 
 ### `backend/migrations/`
 
@@ -82,6 +97,7 @@ Tumpak is a three-way-match accounts payable tool for a Philippine distributor. 
   - `versions/0002_po_receipt_tables.py` - purchase orders, PO lines, goods receipts, GRN lines
   - `versions/0003_invoice_tables.py` - source documents, invoices, invoice lines, partial unique index on invoice number
   - `versions/0004_decision_audit_tables.py` - match results, decisions, append-only audit log
+  - `versions/0005_decision_reason.py` - `decisions.reason` for rejections
   - `env.py` - reads `DATABASE_URL`, or `config.attributes["database_url"]` in tests
 - **Depends on:** `app/models.py` metadata.
 - **Used by:** `make migrate`, the test `engine` fixture.
@@ -137,6 +153,7 @@ Tumpak is a three-way-match accounts payable tool for a Philippine distributor. 
 - Email: n8n workflow → `main.ingest_email` (secret header) → `main._ingest` → same path as upload, with `source='email'` and the sender.
 - Worker: `extract_invoice` → `extraction_job.run_extraction` → if `extracted`, `match_job.run_match` → `matching.match_invoice`.
 - Receipts: `main.import_receipts_csv` → `imports.import_receipts` commits → queue `rematch_invoice` per waiting invoice → `run_match`.
+- Review: `main` endpoints → `review.*` (sync, FastAPI runs them in a thread) → `match_job._load_po` for the detail's PO and receipts; `review.decide` → `status.transition` + `audit.write_audit`.
 - Cron: `sweep_invoices` every 5 minutes → `sweeper.sweep` → queue `extract_invoice` for re-queued invoices.
 - Every status change → `status.transition` → `audit.write_audit`.
 
@@ -146,6 +163,7 @@ Tumpak is a three-way-match accounts payable tool for a Philippine distributor. 
 - New status or status move? `domain.InvoiceStatus` and `status.ALLOWED_TRANSITIONS`, plus the check constraint via a migration.
 - New table or column? `models.py` + a migration in `backend/migrations/versions/`.
 - New endpoint? `main.py`, logic in its own module.
+- New review screen data or export? `review.py`; exports go through `_stream_csv` so escaping stays shared.
 - New intake channel? An endpoint calling `main._ingest` with its own `source`, so dedupe stays shared.
 - New background job? A function in `worker.py`, added to `WorkerSettings.functions` or `cron_jobs`.
 - New CSV import? `imports.py`, reusing `_parse` and `upsert`; document it in `docs/csv-formats.md`.
@@ -153,4 +171,4 @@ Tumpak is a three-way-match accounts payable tool for a Philippine distributor. 
 
 ---
 
-Last verified: 2026-11-05T18:05:25+08:00 at `3d3b668` plus the uncommitted stage 7 batch on `feat/stage-7-email-intake`.
+Last verified: 2026-11-05T18:22:02+08:00 at `9fa343e` plus the uncommitted stage 8 batch on `feat/stage-8-review-api`.
