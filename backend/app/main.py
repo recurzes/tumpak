@@ -1,9 +1,11 @@
+import secrets
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from typing import Annotated
 
 from arq import create_pool
 from arq.connections import RedisSettings
-from fastapi import Depends, FastAPI, HTTPException, Request, Response, UploadFile
+from fastapi import Depends, FastAPI, Form, Header, HTTPException, Request, Response, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 from sqlalchemy import create_engine
@@ -37,6 +39,13 @@ def localhost_only(request: Request) -> None:
         raise HTTPException(403, "Only reachable from localhost")
 
 
+def email_secret(request: Request, x_ingest_secret: Annotated[str, Header()] = "") -> None:
+    # Temporary until branch 58 replaces it with an API key. Unset secret means nobody gets in.
+    expected = request.app.state.settings.ingest_email_secret
+    if not expected or not secrets.compare_digest(x_ingest_secret.encode(), expected.encode()):
+        raise HTTPException(401, "Missing or wrong X-Ingest-Secret header")
+
+
 @app.exception_handler(ImportRejected)
 async def import_rejected(request: Request, error: ImportRejected) -> JSONResponse:
     return JSONResponse({"errors": error.errors}, status_code=422)
@@ -54,8 +63,10 @@ def healthz() -> dict[str, str]:
     return {"status": "ok"}
 
 
-@app.post("/invoices/upload", dependencies=[Depends(localhost_only)])
-async def upload_invoice(file: UploadFile, request: Request, response: Response) -> dict[str, int]:
+async def _ingest(
+    file: UploadFile, request: Request, response: Response, source: str, sender: str | None = None
+) -> dict[str, int]:
+    """Shared by upload and email, so both check and dedupe a PDF the same way."""
     data = await file.read(MAX_UPLOAD_BYTES + 1)
     if len(data) > MAX_UPLOAD_BYTES:
         raise HTTPException(413, "PDF is larger than 10 MB")
@@ -65,12 +76,29 @@ async def upload_invoice(file: UploadFile, request: Request, response: Response)
 
     state = request.app.state
     invoice_id, created = await run_in_threadpool(
-        ingest_pdf, state.engine, state.storage, data, "upload"
+        ingest_pdf, state.engine, state.storage, data, source, sender
     )
     if created:
         await state.queue.enqueue_job("extract_invoice", invoice_id)
     response.status_code = 202 if created else 200
     return {"invoice_id": invoice_id}
+
+
+@app.post("/invoices/upload", dependencies=[Depends(localhost_only)])
+async def upload_invoice(file: UploadFile, request: Request, response: Response) -> dict[str, int]:
+    return await _ingest(file, request, response, "upload")
+
+
+@app.post("/ingest/email", dependencies=[Depends(email_secret)])
+async def ingest_email(
+    file: UploadFile,
+    sender: Annotated[str, Form()],
+    request: Request,
+    response: Response,
+    # Accepted so the workflow can send it; not stored until a screen needs it.
+    subject: Annotated[str | None, Form()] = None,
+) -> dict[str, int]:
+    return await _ingest(file, request, response, "email", sender)
 
 
 @app.post("/admin/imports/purchase-orders", dependencies=[Depends(localhost_only)])
