@@ -11,6 +11,13 @@ from app.storage import Storage
 DEMO_TENANT_NAME = "Demo Tenant"
 
 
+def demo_tenant_id(session: Session) -> int:
+    tenant_id = session.scalar(select(Tenant.id).where(Tenant.name == DEMO_TENANT_NAME))
+    if tenant_id is None:
+        raise RuntimeError(f"No tenant named {DEMO_TENANT_NAME!r}; run `make seed` first")
+    return tenant_id
+
+
 def ingest_pdf(
     engine: Engine, storage: Storage, data: bytes, source: str, sender: str | None = None
 ) -> tuple[int, bool]:
@@ -20,9 +27,7 @@ def ingest_pdf(
     """
     file_hash = hashlib.sha256(data).hexdigest()
     with Session(engine) as session, session.begin():
-        tenant_id = session.scalar(select(Tenant.id).where(Tenant.name == DEMO_TENANT_NAME))
-        if tenant_id is None:
-            raise RuntimeError(f"No tenant named {DEMO_TENANT_NAME!r}; run `make seed` first")
+        tenant_id = demo_tenant_id(session)
 
         # Saved first so an invoice never exists without its file. A repeat rewrites the same bytes.
         storage_key = storage.save(tenant_id, file_hash, data)

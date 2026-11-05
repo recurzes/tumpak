@@ -2,6 +2,52 @@
 
 Newest first.
 
+### Invoices waiting over 5 days move to exception
+
+- **Timestamp:** 2026-11-05T17:37:43+08:00
+- **Commit:** not committed yet (user commits this batch manually; fill in the hash afterwards)
+- **Branch:** `feat/stage-6-matching-wired`
+- **PR / Issue:** none
+- **Requested by:** user in chat, settling the "flagging" gap in `feat/sweeper` (branch 36)
+- **Related milestone:** Stage 6 (roadmap Phase E)
+- **Why it's not in the spec:** The spec says "flags" with no column, status or screen.
+- **What changed:**
+  - `backend/app/sweeper.py` - `awaiting_receipt → exception` with `NO_RECEIPT` and `waiting_since` in the audit row
+- **DB / env / dependency changes:** none
+- **Status:** active
+- **Notes:** A receipt imported after this doesn't re-match the invoice; a reviewer approves it.
+
+### Sweeper re-queues a stuck invoice at most 3 times
+
+- **Timestamp:** 2026-11-05T17:37:43+08:00
+- **Commit:** not committed yet (user commits this batch manually; fill in the hash afterwards)
+- **Branch:** `feat/stage-6-matching-wired`
+- **PR / Issue:** none
+- **Requested by:** user in chat, settling the retry-limit gap in `feat/sweeper` (branch 36)
+- **Related milestone:** Stage 6 (roadmap Phase E)
+- **Why it's not in the spec:** No cap was set, so a PDF that crashes the worker would loop and cost an LLM call every 10 minutes.
+- **What changed:**
+  - `backend/app/sweeper.py` - `MAX_REQUEUES = 3`, counted from audit rows; the 4th time ends in `extraction_failed` with `error: stuck_in_processing`
+- **DB / env / dependency changes:** none
+- **Status:** active
+- **Notes:** none
+
+### `match_invoice` returns per-line details
+
+- **Timestamp:** 2026-11-05T17:37:43+08:00
+- **Commit:** not committed yet (user commits this batch manually; fill in the hash afterwards)
+- **Branch:** `feat/stage-6-matching-wired`
+- **PR / Issue:** none
+- **Requested by:** required by `feat/match-job` (branch 34), which stores line, expected and actual per reason
+- **Related milestone:** Stage 6 (roadmap Phase E)
+- **Why it's not in the spec:** Branch 09 has the pure function return only outcome and reason codes, so the details had nowhere to come from.
+- **What changed:**
+  - `backend/app/domain.py` - `MatchDetail` (reason code, SKU, expected, actual); `MatchResult.details`
+  - `backend/app/matching.py` - `price_details`, `quantity_details`, `total_details`; the `check_*` functions keep their signatures
+- **DB / env / dependency changes:** none (`match_results.details` already existed)
+- **Status:** active
+- **Notes:** The line is identified by SKU, since quantities are summed per SKU.
+
 ### Unknown vendors go to the exception queue
 
 - **Timestamp:** 2026-11-05T14:21:07+08:00

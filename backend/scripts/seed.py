@@ -1,17 +1,14 @@
 import hashlib
-from collections.abc import Collection, Sequence
-from typing import Any
 
-from sqlalchemy import ColumnElement, create_engine
-from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
 from app.config import Settings
 from app.domain import InvoiceStatus
+from app.imports import upsert
 from app.ingest import DEMO_TENANT_NAME
 from app.models import (
     INVOICE_NUMBER_UNIQUE_WHERE,
-    Base,
     GoodsReceipt,
     GRNLine,
     Invoice,
@@ -32,40 +29,18 @@ def _seed_file_hash(invoice_number: str) -> str:
     return hashlib.sha256(invoice_number.encode()).hexdigest()
 
 
-def _upsert(
-    session: Session,
-    model: type[Base],
-    rows: list[dict[str, Any]],
-    keys: Sequence[str],
-    keep: Collection[str] = (),
-    index_where: ColumnElement[bool] | None = None,
-) -> dict[tuple[Any, ...], int]:
-    """Insert or update rows on their natural key and return their ids by that key.
-
-    Columns in `keep` are only written on insert, so re-seeding doesn't undo later work.
-    """
-    table = model.__table__
-    statement = insert(model).values(rows)
-    statement = statement.on_conflict_do_update(
-        index_elements=list(keys),
-        index_where=index_where,
-        set_={column: statement.excluded[column] for column in rows[0] if column not in keep},
-    ).returning(table.c.id, *(table.c[key] for key in keys))
-    return {tuple(row[1:]): row[0] for row in session.execute(statement)}
-
-
 def seed(session: Session, dataset: FakeDataset) -> None:
     """Load the fake data into the caller's transaction. Safe to run repeatedly."""
     tenant_key = (DEMO_TENANT_NAME,)
-    tenant_id = _upsert(session, Tenant, [{"name": DEMO_TENANT_NAME}], ["name"])[tenant_key]
+    tenant_id = upsert(session, Tenant, [{"name": DEMO_TENANT_NAME}], ["name"])[tenant_key]
 
-    vendor_ids = _upsert(
+    vendor_ids = upsert(
         session,
         Vendor,
         [{"tenant_id": tenant_id, "name": name} for name in dataset.vendors],
         ["tenant_id", "name"],
     )
-    po_ids = _upsert(
+    po_ids = upsert(
         session,
         PurchaseOrder,
         [
@@ -79,7 +54,7 @@ def seed(session: Session, dataset: FakeDataset) -> None:
         ],
         ["tenant_id", "po_number"],
     )
-    po_line_ids = _upsert(
+    po_line_ids = upsert(
         session,
         POLine,
         [
@@ -102,7 +77,7 @@ def seed(session: Session, dataset: FakeDataset) -> None:
         for line in po.lines
     }
 
-    receipt_ids = _upsert(
+    receipt_ids = upsert(
         session,
         GoodsReceipt,
         [
@@ -116,7 +91,7 @@ def seed(session: Session, dataset: FakeDataset) -> None:
         ],
         ["tenant_id", "receipt_number"],
     )
-    _upsert(
+    upsert(
         session,
         GRNLine,
         [
@@ -131,7 +106,7 @@ def seed(session: Session, dataset: FakeDataset) -> None:
         ["goods_receipt_id", "po_line_id"],
     )
 
-    document_ids = _upsert(
+    document_ids = upsert(
         session,
         SourceDocument,
         [
@@ -145,7 +120,7 @@ def seed(session: Session, dataset: FakeDataset) -> None:
         ],
         ["tenant_id", "file_hash"],
     )
-    invoice_ids = _upsert(
+    invoice_ids = upsert(
         session,
         Invoice,
         [
@@ -169,7 +144,7 @@ def seed(session: Session, dataset: FakeDataset) -> None:
         keep=["status"],
         index_where=INVOICE_NUMBER_UNIQUE_WHERE,
     )
-    _upsert(
+    upsert(
         session,
         InvoiceLine,
         [

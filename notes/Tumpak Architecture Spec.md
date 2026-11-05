@@ -239,6 +239,21 @@ Write the one-page proposal she asked for. Checklist:
 
 Newest first. Branch 25 asks for this section, which didn't exist before.
 
+### Matching wired (stage 6)
+
+- **Match details:** `match_invoice` also returns one detail per failing line: reason code, SKU, expected and actual. Price: PO unit price vs invoice unit price. Quantity: total received vs total billed for the SKU. Total: matched pre-tax total vs invoice subtotal, with no SKU. `PO_NOT_FOUND` and `NO_RECEIPT` have no details. Stored as JSON strings in `match_results.details` for branches 46 and 48.
+- **What gets matched:** only `extracted` invoices, plus `awaiting_receipt` ones on re-match. Unknown-vendor invoices stay as stage 5 left them, with no match result.
+- **When:** in the same worker job as extraction, right after it, so a failed match is retried with the job.
+- **PO lookup:** the printed PO number within the tenant. The PO's vendor isn't compared with the invoice's vendor.
+- **PO re-import (gap in 32):** lines merge by `line_number`. Lines missing from the file are kept, since receipts may point at them. Existing match results aren't touched, and nothing is re-matched.
+- **PO vendors:** the vendor must already exist (name or alias). An unknown one is a row error; the import doesn't create vendors.
+- **Receipts (gap in 33):** `receipt_number` is the natural key (unique per tenant since branch 13). Lines upsert by receipt and PO line, so a second import updates quantities instead of doubling them. A receipt can't move to another PO.
+- **Re-match:** a receipt import queues `rematch_invoice` for every `awaiting_receipt` invoice on those POs, after the import commits. Each run adds a match result; the latest counts. A re-match that still finds no receipt leaves the status alone.
+- **Sweeper flag (gap in 36):** `awaiting_receipt` for over 5 days moves to `exception` with `NO_RECEIPT`, so it reaches the reviewer queue. A receipt that arrives after that doesn't re-match it; a person approves it.
+- **Sweeper retry cap (gap in 36):** a `processing` invoice is re-queued at most 3 times, counted from audit rows with `reason: stuck_in_processing`. The 4th time it goes to `extraction_failed`.
+- **Time in status (gap in 36):** `status_changed_at`, added in stage 5.
+- **Known holes:** an invoice whose re-queue job fails to enqueue after the sweep commits sits in `queued`, and one whose match keeps failing sits in `extracted`. The sweeper watches neither.
+
 ### Ingestion (stage 5)
 
 - **Tenant:** every upload belongs to the seeded `Demo Tenant` until login exists (branch 55).

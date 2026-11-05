@@ -1,0 +1,152 @@
+# Codebase map
+
+Read this before opening code. Fix it in the same change when it's wrong.
+
+## Project in one paragraph
+
+Tumpak is a three-way-match accounts payable tool for a Philippine distributor. Supplier invoices (PDFs) come in, get read into fields, and are matched against purchase orders and goods receipts. Clean ones are approved by plain code, and the rest go to a reviewer with reason codes. Stack: Python 3.13, FastAPI, SQLAlchemy 2 + Alembic on Postgres 17, ARQ workers on Redis, pymupdf + Tesseract for text, an LLM (Anthropic or OpenAI, `fake` by default) for field extraction. Run it with `make up` (Postgres, Redis, worker), `make seed`, then `cd backend && uv run fastapi dev app/main.py`. Tests: `cd backend && uv run pytest` (needs Postgres up; OCR tests need `tesseract` on the PATH).
+
+## Domain folders
+
+### `backend/app/`
+
+- **Purpose:** the whole backend: API, worker jobs, matching engine, database models.
+- **Contents:**
+  - `main.py` - FastAPI app: `/healthz`, `/invoices/upload`, `/admin/imports/purchase-orders`, `/admin/imports/receipts`, and the temporary `localhost_only` guard
+  - `worker.py` - ARQ worker: `extract_invoice` (extract then match), `rematch_invoice`, and the `sweep_invoices` cron every 5 minutes
+  - `domain.py` - plain Pydantic types and enums: invoice, PO, receipt, `ReasonCode`, `InvoiceStatus`, `Tolerances`, `MatchResult`, `MatchDetail`
+  - `matching.py` - the pure three-way match
+  - `match_job.py` - runs the match against the database and records the decision
+  - `imports.py` - CSV imports for POs and receipts, plus the shared `upsert` helper
+  - `sweeper.py` - re-queues stuck invoices and flags long waits for a receipt
+  - `ingest.py` - stores an uploaded PDF and creates a `queued` invoice; `demo_tenant_id`
+  - `extraction_job.py` - PDF → text → LLM → validated fields → `extracted`; duplicate and unknown-vendor checks
+  - `extraction.py` - `Extractor` protocol, `FakeExtractor`, `get_extractor`
+  - `llm_extractor.py` - Anthropic and OpenAI extractors with a JSON schema
+  - `extraction_validation.py` - parses the LLM draft and cross-checks the sums
+  - `pdf_text.py` - text layer first, OCR (Tesseract) when a page has under 100 characters
+  - `pii.py` - strips emails and phone numbers before text reaches an LLM
+  - `storage.py` - `Storage` protocol and `DiskStorage`
+  - `status.py` - `ALLOWED_TRANSITIONS` and `transition()`
+  - `audit.py` - `write_audit()`
+  - `models.py` - SQLAlchemy tables
+  - `config.py` - `Settings` from env vars
+- **Core functions:**
+  - `match_invoice()` in `matching.py`
+    - **What it does:** given an invoice, its PO (or none) and its receipts, returns clean / exception / awaiting_receipt, every reason code, and per-reason details (SKU, expected, actual).
+    - **Feature context:** the core design decision: approval is testable code, never the LLM. No database, clock or network.
+    - **Talking point:** "this is the brain; everything else just feeds it data and records what it said."
+  - `run_match()` in `match_job.py`
+    - **What it does:** loads the invoice, its PO by printed PO number within the tenant, and the receipts, then calls `match_invoice`. In one transaction it writes a `match_results` row, the status change, a system approval if clean, and the audit rows.
+    - **Feature context:** the moment the system starts deciding (branch 34). Also used for re-matches after a receipt import (35). Only `extracted` and `awaiting_receipt` invoices are matched.
+    - **Talking point:** "a decision can't exist without its audit row: they commit together or not at all."
+  - `import_purchase_orders()` / `import_receipts()` in `imports.py`
+    - **What it does:** parses a CSV, validates every row, reports all bad rows by spreadsheet row number, then upserts on natural keys in one transaction. The receipt import returns the invoices waiting on those POs.
+    - **Feature context:** gets POs and receipts in without an ERP (branches 32, 33). Formats in `docs/csv-formats.md`.
+    - **Talking point:** "import the same file twice and nothing doubles; one bad row and nothing is saved."
+  - `sweep()` in `sweeper.py`
+    - **What it does:** `processing` for over 10 minutes goes back to `queued` (after 3 times, `extraction_failed`). `awaiting_receipt` for over 5 days goes to `exception` with `NO_RECEIPT`. Takes `now` as an argument.
+    - **Feature context:** the safety net, so nothing gets stuck silently (branch 36, drill 60).
+    - **Talking point:** "if the worker dies mid-invoice, this picks it up within 15 minutes."
+  - `run_extraction()` in `extraction_job.py`
+    - **What it does:** `queued → processing → extracted` (or `extraction_failed`, `duplicate`, or `exception` for an unknown vendor). The slow LLM call runs outside any transaction.
+    - **Feature context:** turns a PDF into invoice fields and lines (branch 30).
+    - **Talking point:** "PII is stripped before the text leaves the building, and a misread invoice never reaches the matcher."
+  - `transition()` in `status.py`
+    - **What it does:** refuses illegal status changes, sets `status_changed_at`, and writes an audit row. Never commits.
+    - **Feature context:** every status change goes through here (branch 29).
+    - **Talking point:** "the status machine is one dictionary you can read in ten seconds."
+  - `write_audit()` in `audit.py`
+    - **What it does:** adds an append-only audit row to the caller's transaction. Decimals are stored as strings.
+    - **Feature context:** who or what decided, and why (branch 16).
+    - **Talking point:** "the database itself blocks edits and deletes on this table."
+- **Depends on:** Postgres, Redis, Tesseract, an LLM provider when `EXTRACTOR` isn't `fake`.
+- **Used by:** the API process, the ARQ worker, `backend/scripts/`, tests.
+- **Add a feature here by:**
+  1. Put pure rules in `matching.py` or `domain.py` and test them without a database.
+  2. Put database work in a `*_job.py` style function that takes an `Engine` and owns its transaction.
+  3. Expose it via `main.py` (behind `localhost_only` until branch 56) or `worker.py`.
+  4. Change status only through `transition()`.
+- **Gotchas:**
+  - `localhost_only` trusts the client address; a proxy on the same machine defeats it.
+  - Every file belongs to `Demo Tenant` until login (branch 55).
+  - Tests that patch `app.state` must use `monkeypatch.setattr(..., raising=False)`: undo deletes Starlette `State` attributes.
+  - If `run_match` keeps failing after extraction, the invoice stays `extracted`; the sweeper doesn't look at that status.
+
+### `backend/migrations/`
+
+- **Purpose:** Alembic schema history.
+- **Contents:**
+  - `versions/0001_core_tables.py` - tenants, users, vendors
+  - `versions/0002_po_receipt_tables.py` - purchase orders, PO lines, goods receipts, GRN lines
+  - `versions/0003_invoice_tables.py` - source documents, invoices, invoice lines, partial unique index on invoice number
+  - `versions/0004_decision_audit_tables.py` - match results, decisions, append-only audit log
+  - `env.py` - reads `DATABASE_URL`, or `config.attributes["database_url"]` in tests
+- **Depends on:** `app/models.py` metadata.
+- **Used by:** `make migrate`, the test `engine` fixture.
+- **Add a feature here by:** change `models.py`, then `uv run alembic revision -m "..."` and write the upgrade and downgrade by hand.
+- **Gotchas:** `test_migrations.py` checks that the models and migrations agree.
+
+### `backend/scripts/`
+
+- **Purpose:** dev tools: fake data, seeding, reports.
+- **Contents:**
+  - `fake_data.py` - deterministic 50-invoice dataset, `plant_errors` (8 planted problems with labels), JSON read/write in `data/fake/`
+  - `seed.py` - loads the fake dataset into the database as `extracted` invoices; safe to re-run
+  - `match_report.py` - runs the pure matcher over the fake data and prints caught vs planted
+  - `render_samples.py` - renders 30 sample invoice PDFs (every 3rd a fake scan) to `data/sample_invoices/`
+  - `accuracy_report.py` - runs an extractor over the sample PDFs and scores each field
+- **Depends on:** `app/`.
+- **Used by:** `make seed`, tests, manual runs (`uv run python -m scripts.<name>`).
+- **Add a feature here by:** add a module with a `main()`, run it as `python -m scripts.<name>`.
+- **Gotchas:** none.
+
+### `backend/tests/`
+
+- **Purpose:** pytest suite. Each DB test gets a freshly migrated `tumpak_test` database.
+- **Contents:** one `test_<module>.py` per app module; `conftest.py` (database fixtures), `factories.py` (`make_tenant`, `make_vendor`, `make_invoice`, `make_pdf`), `fixtures/pdfs/`.
+- **Gotchas:** on some Windows machines `localhost` stalls on IPv6; set `DATABASE_URL=postgresql://tumpak:tumpak@127.0.0.1:5432/tumpak` if DB tests hang.
+
+## Root files
+
+- `Makefile` - `up`, `down`, `migrate`, `seed`
+- `docker-compose.dev.yml` - Postgres, Redis (both bound to 127.0.0.1) and the worker
+- `.env.example` - copy to `.env`; database, Redis, extractor and API key settings
+- `backend/pyproject.toml`, `backend/uv.lock` - dependencies (uv)
+- `backend/Dockerfile` - worker image (includes Tesseract)
+- `backend/alembic.ini` - Alembic config
+- `ruff.toml`, `.pre-commit-config.yaml`, `.editorconfig` - lint and format
+- `.github/workflows/ci.yml` - installs Tesseract, then ruff check, ruff format check, pytest
+- `CLAUDE.md`, `AGENTS.md` - working rules for coding agents
+- `README.md` - project readme
+
+## Files outside any domain folder
+
+- `data/fake/` - the fake dataset JSON, written by `fake_data.py`, read by seed and tests
+- `data/sample_invoices/` - 30 rendered sample PDFs, each with an `INV-xxxx.json` truth file beside it
+- `docs/csv-formats.md` - PO and receipt CSV columns, for whoever prepares the files
+- `docs/spike-ocr.md` - OCR spike findings
+- `notes/` - specs, roadmap, per-branch backend specs, this map, the unspecced-additions log
+- `frontend/`, `n8n/` - empty placeholders for later stages
+
+## How domains connect
+
+- Upload: `main.upload_invoice` → `ingest.ingest_pdf` → queue `extract_invoice`.
+- Worker: `extract_invoice` → `extraction_job.run_extraction` → if `extracted`, `match_job.run_match` → `matching.match_invoice`.
+- Receipts: `main.import_receipts_csv` → `imports.import_receipts` commits → queue `rematch_invoice` per waiting invoice → `run_match`.
+- Cron: `sweep_invoices` every 5 minutes → `sweeper.sweep` → queue `extract_invoice` for re-queued invoices.
+- Every status change → `status.transition` → `audit.write_audit`.
+
+## Where to add things
+
+- New match rule? `matching.py` (pure, with a test in `test_matching.py`), then a `ReasonCode` in `domain.py`.
+- New status or status move? `domain.InvoiceStatus` and `status.ALLOWED_TRANSITIONS`, plus the check constraint via a migration.
+- New table or column? `models.py` + a migration in `backend/migrations/versions/`.
+- New endpoint? `main.py`, logic in its own module.
+- New background job? A function in `worker.py`, added to `WorkerSettings.functions` or `cron_jobs`.
+- New CSV import? `imports.py`, reusing `_parse` and `upsert`; document it in `docs/csv-formats.md`.
+- New LLM provider? `llm_extractor.py` and `extraction.get_extractor`.
+
+---
+
+Last verified: 2026-11-05T17:37:43+08:00 at `4dc9e01` plus the uncommitted stage 6 batch on `feat/stage-6-matching-wired`.
