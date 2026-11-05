@@ -196,6 +196,19 @@ def test_match_reports_every_failure_once():
     ]
 
 
+def test_match_details_name_the_line_and_what_was_expected():
+    lines = [invoice_line(sku="A", quantity="12", unit_price="150.0000"), invoice_line(sku="B")]
+    po = purchase_order([po_line(sku="A"), po_line(sku="B", line_number=2)])
+
+    result = match_invoice(invoice(lines), po, [receipt(("A", "10"), ("B", "10"))], Tolerances())
+
+    assert [(d.reason_code, d.sku, d.expected, d.actual) for d in result.details] == [
+        (ReasonCode.PRICE_OVER_TOLERANCE, "A", Decimal("100.0000"), Decimal("150.0000")),
+        (ReasonCode.QTY_OVER_RECEIVED, "A", Decimal("10"), Decimal("12")),
+        (ReasonCode.TOTAL_OVER_TOLERANCE, None, Decimal("2200.00"), Decimal("2800.00")),
+    ]
+
+
 def test_match_line_not_on_po_never_comes_back_clean():
     lines = [invoice_line(), invoice_line(sku="UNKNOWN", quantity="1", unit_price="1.0000")]
 

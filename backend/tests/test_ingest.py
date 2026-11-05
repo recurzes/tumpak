@@ -33,8 +33,9 @@ def storage(engine, tmp_path) -> DiskStorage:
 @pytest.fixture
 def queue(engine, storage, monkeypatch) -> FakeQueue:
     queue = FakeQueue()
-    monkeypatch.setattr(app.state, "engine", engine)
-    monkeypatch.setattr(app.state, "storage", storage)
+    # raising=False: monkeypatch's undo deletes State attributes, so a later test finds none.
+    monkeypatch.setattr(app.state, "engine", engine, raising=False)
+    monkeypatch.setattr(app.state, "storage", storage, raising=False)
     monkeypatch.setattr(app.state, "queue", queue, raising=False)
     return queue
 
