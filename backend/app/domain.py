@@ -102,6 +102,16 @@ class GoodsReceipt(BaseModel):
     lines: list[GRNLine]
 
 
+class MatchDetail(BaseModel):
+    """What one failing check saw. `sku` is empty for invoice-wide checks."""
+
+    reason_code: ReasonCode
+    sku: str | None = None
+    expected: Decimal | None = None
+    actual: Decimal | None = None
+
+
 class MatchResult(BaseModel):
     outcome: Outcome
     reason_codes: list[ReasonCode]
+    details: list[MatchDetail] = []

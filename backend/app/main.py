@@ -5,10 +5,12 @@ from arq import create_pool
 from arq.connections import RedisSettings
 from fastapi import Depends, FastAPI, HTTPException, Request, Response, UploadFile
 from fastapi.concurrency import run_in_threadpool
+from fastapi.responses import JSONResponse
 from sqlalchemy import create_engine
 
 from app.config import Settings
 from app.extraction import get_extractor
+from app.imports import ImportRejected, import_purchase_orders, import_receipts
 from app.ingest import ingest_pdf
 from app.storage import DiskStorage
 
@@ -35,6 +37,18 @@ def localhost_only(request: Request) -> None:
         raise HTTPException(403, "Only reachable from localhost")
 
 
+@app.exception_handler(ImportRejected)
+async def import_rejected(request: Request, error: ImportRejected) -> JSONResponse:
+    return JSONResponse({"errors": error.errors}, status_code=422)
+
+
+async def _read_csv(file: UploadFile) -> bytes:
+    data = await file.read(MAX_UPLOAD_BYTES + 1)
+    if len(data) > MAX_UPLOAD_BYTES:
+        raise HTTPException(413, "CSV is larger than 10 MB")
+    return data
+
+
 @app.get("/healthz")
 def healthz() -> dict[str, str]:
     return {"status": "ok"}
@@ -57,3 +71,21 @@ async def upload_invoice(file: UploadFile, request: Request, response: Response)
         await state.queue.enqueue_job("extract_invoice", invoice_id)
     response.status_code = 202 if created else 200
     return {"invoice_id": invoice_id}
+
+
+@app.post("/admin/imports/purchase-orders", dependencies=[Depends(localhost_only)])
+async def import_purchase_orders_csv(file: UploadFile, request: Request) -> dict[str, int]:
+    data = await _read_csv(file)
+    rows = await run_in_threadpool(import_purchase_orders, request.app.state.engine, data)
+    return {"imported_rows": rows}
+
+
+@app.post("/admin/imports/receipts", dependencies=[Depends(localhost_only)])
+async def import_receipts_csv(file: UploadFile, request: Request) -> dict[str, int]:
+    data = await _read_csv(file)
+    state = request.app.state
+    rows, waiting = await run_in_threadpool(import_receipts, state.engine, data)
+    # The import has committed, so each re-match sees the new receipts.
+    for invoice_id in waiting:
+        await state.queue.enqueue_job("rematch_invoice", invoice_id)
+    return {"imported_rows": rows, "rematches_queued": len(waiting)}
