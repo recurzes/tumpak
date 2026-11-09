@@ -239,6 +239,19 @@ Write the one-page proposal she asked for. Checklist:
 
 Newest first. Branch 25 asks for this section, which didn't exist before.
 
+### Auth (stage 10)
+
+- **Roles (gap in 56, confirmed 2026-11-09):** `/admin/*` (CSV imports, API keys) needs `admin`. Everything else (`/me`, upload, the queue, detail, document, audit, approve, reject, exports) needs `reviewer`, and admins pass too. `/healthz` and `/auth/login` are public. `/ingest/email` takes only an API key. `test_every_route_is_listed` fails when a new route isn't given a role.
+- **Tokens (gap in 55):** HS256 JWT signed with `JWT_SECRET`, valid 8 hours (`TOKEN_HOURS`), no refresh. It carries user id, email, role and `tenant_id`; the API doesn't re-read the user, so a deleted user keeps access until the token expires. No `JWT_SECRET` means login answers 503.
+- **Login rate limiting (gap in 55):** none in the app. Put it at the reverse proxy when the API is exposed.
+- **Login errors:** unknown email and wrong password both get 401 "Wrong email or password"; an unknown email still runs an argon2 check so timing doesn't tell them apart. Emails are stored and matched lower-case.
+- **Tenant scoping (57):** every review, upload, import and export call takes the caller's `tenant_id`. Another tenant's invoice is a 404, never a 403. The same PDF uploaded by two tenants is two invoices. Background jobs already use the invoice's own `tenant_id`. This replaces "No tenant filter yet" (stage 8) and the `Demo Tenant` rule (stage 5).
+- **Decided by (41, 56):** `decided_by_user_id` is the user, and the audit actor is their email. Older rows keep actor `reviewer`.
+- **API keys (gap in 58):** new `api_keys` table (tenant, name, SHA-256 of the key). Keys are `tpk_` plus 256 random bits, shown once by `POST /admin/api-keys`, sent as `X-API-Key`. The key's tenant is the emailed invoice's tenant. No revoke endpoint; delete the row.
+- **Token storage (gap in 59):** `localStorage`, so a refresh keeps the login. Any 401 clears it and goes to `/login`.
+- **Admin items (gap in 59):** the review screen has none, since imports and API keys are API-only, so there is nothing to hide yet.
+- **Files in the browser:** the original PDF and the CSV exports are fetched with the token and handed over as blobs, since a plain link can't send the header.
+
 ### Review API (stage 8)
 
 - **Who can decide (gap in 41):** a person can approve or reject only an `exception` invoice. Anything else, or a stale `version`, gets 409.

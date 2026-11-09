@@ -4,7 +4,7 @@ Read this before opening code. Fix it in the same change when it's wrong.
 
 ## Project in one paragraph
 
-Tumpak is a three-way-match accounts payable tool for a Philippine distributor. Supplier invoices (PDFs) come in, get read into fields, and are matched against purchase orders and goods receipts. Clean ones are approved by plain code, and the rest go to a reviewer with reason codes. Stack: Python 3.13, FastAPI, SQLAlchemy 2 + Alembic on Postgres 17, ARQ workers on Redis, pymupdf + Tesseract for text, an LLM (Anthropic or OpenAI, `fake` by default) for field extraction; a React review screen in `frontend/` (Vite, TypeScript, TanStack Query, React Router). Run it with `make up` (Postgres, Redis, worker), `make seed`, then `cd backend && uv run uvicorn app.main:app --reload` (the `fastapi` CLI isn't installed). Review screen: `cd frontend && npm install && npm run dev`, then open http://localhost:5173. Email intake: `docker compose -f docker-compose.dev.yml --profile email up -d n8n`, see `n8n/README.md`. Tests: `cd backend && uv run pytest` (needs Postgres up; OCR tests need `tesseract` on the PATH) and `cd frontend && npm test`.
+Tumpak is a three-way-match accounts payable tool for a Philippine distributor. Supplier invoices (PDFs) come in, get read into fields, and are matched against purchase orders and goods receipts. Clean ones are approved by plain code, and the rest go to a reviewer with reason codes. Stack: Python 3.13, FastAPI, SQLAlchemy 2 + Alembic on Postgres 17, ARQ workers on Redis, pymupdf + Tesseract for text, an LLM (Anthropic or OpenAI, `fake` by default) for field extraction; a React review screen in `frontend/` (Vite, TypeScript, TanStack Query, React Router). Run it with `make up` (Postgres, Redis, worker), `make seed`, create a login with `cd backend && uv run python -m scripts.create_user you@example.com --role admin`, then start the API with `JWT_SECRET` set: `cd backend && uv run uvicorn app.main:app --reload` (the `fastapi` CLI isn't installed). Review screen: `cd frontend && npm install && npm run dev`, then open http://localhost:5173. Email intake: `docker compose -f docker-compose.dev.yml --profile email up -d n8n`, see `n8n/README.md`. Tests: `cd backend && uv run pytest` (needs Postgres up; OCR tests need `tesseract` on the PATH) and `cd frontend && npm test`.
 
 ## Domain folders
 
@@ -12,7 +12,8 @@ Tumpak is a three-way-match accounts payable tool for a Philippine distributor. 
 
 - **Purpose:** the whole backend: API, worker jobs, matching engine, database models.
 - **Contents:**
-  - `main.py` - FastAPI app: `/healthz`, `/invoices/upload`, `/ingest/email`, `/admin/imports/purchase-orders`, `/admin/imports/receipts`, and the review API (`GET /invoices`, `GET /invoices/{id}`, `/{id}/document`, `/{id}/audit`, `POST /{id}/approve`, `/{id}/reject`, `GET /exports/approved.csv`, `/exports/audit.csv`); the temporary `localhost_only` guard and `email_secret` check (`X-Ingest-Secret`, until branch 58); `_ingest`, the PDF check and dedupe shared by upload and email
+  - `main.py` - FastAPI app: `/healthz`, `/auth/login`, `/me`, `/invoices/upload`, `/ingest/email`, `/admin/imports/purchase-orders`, `/admin/imports/receipts`, `/admin/api-keys`, and the review API (`GET /invoices`, `GET /invoices/{id}`, `/{id}/document`, `/{id}/audit`, `POST /{id}/approve`, `/{id}/reject`, `GET /exports/approved.csv`, `/exports/audit.csv`). Each route takes a `Reviewer`, `Admin` or `ApiKeyTenant` parameter and passes its `tenant_id` on; `_ingest`, the PDF check and dedupe shared by upload and email
+  - `auth.py` - argon2 passwords, `login()`, JWTs, `require_reviewer` / `require_admin` (the `Reviewer` / `Admin` types), API keys (`create_api_key`, `require_api_key`)
   - `worker.py` - ARQ worker: `extract_invoice` (extract then match), `rematch_invoice`, and the `sweep_invoices` cron every 5 minutes
   - `domain.py` - plain Pydantic types and enums: invoice, PO, receipt, `ReasonCode`, `InvoiceStatus`, `Tolerances`, `MatchResult`, `MatchDetail`
   - `matching.py` - the pure three-way match
@@ -20,7 +21,7 @@ Tumpak is a three-way-match accounts payable tool for a Philippine distributor. 
   - `review.py` - the review API's logic: queue with keyset pages, one invoice in full, the original PDF, approve/reject, audit trail, streamed CSV exports
   - `imports.py` - CSV imports for POs and receipts, plus the shared `upsert` helper
   - `sweeper.py` - re-queues stuck invoices and flags long waits for a receipt
-  - `ingest.py` - stores an uploaded or emailed PDF and creates a `queued` invoice, deduped by file hash; `demo_tenant_id`
+  - `ingest.py` - stores an uploaded or emailed PDF and creates a `queued` invoice in the caller's tenant, deduped by file hash within it; `DEMO_TENANT_NAME`
   - `extraction_job.py` - PDF → text → LLM → validated fields → `extracted`; duplicate and unknown-vendor checks
   - `extraction.py` - `Extractor` protocol, `FakeExtractor`, `get_extractor`
   - `llm_extractor.py` - Anthropic and OpenAI extractors with a JSON schema
@@ -33,6 +34,10 @@ Tumpak is a three-way-match accounts payable tool for a Philippine distributor. 
   - `models.py` - SQLAlchemy tables
   - `config.py` - `Settings` from env vars
 - **Core functions:**
+  - `current_user()` / `require_reviewer()` / `require_admin()` in `auth.py`
+    - **What it does:** reads the bearer JWT (user id, email, role, `tenant_id`), 401 if missing, expired or forged, 403 if the role is wrong. Admins pass reviewer checks.
+    - **Feature context:** every route except `/healthz`, `/auth/login` and `/ingest/email` (API key) is behind one of these (branches 55, 56).
+    - **Talking point:** "the token says who you are and which company you belong to; every query uses that company id."
   - `match_invoice()` in `matching.py`
     - **What it does:** given an invoice, its PO (or none) and its receipts, returns clean / exception / awaiting_receipt, every reason code, and per-reason details (SKU, expected, actual).
     - **Feature context:** the core design decision: approval is testable code, never the LLM. No database, clock or network.
@@ -78,23 +83,24 @@ Tumpak is a three-way-match accounts payable tool for a Philippine distributor. 
 - **Add a feature here by:**
   1. Put pure rules in `matching.py` or `domain.py` and test them without a database.
   2. Put database work in a `*_job.py` style function that takes an `Engine` and owns its transaction.
-  3. Expose it via `main.py` (behind `localhost_only` until branch 56) or `worker.py`.
+  3. Expose it via `main.py` with a `Reviewer` or `Admin` parameter, pass `user.tenant_id` down, and add the route to the sets in `tests/test_auth.py`; or via `worker.py`.
   4. Change status only through `transition()`.
 - **Gotchas:**
-  - `localhost_only` trusts the client address; a proxy on the same machine defeats it.
-  - `/ingest/email` refuses everything while `INGEST_EMAIL_SECRET` is empty. The subject is accepted but not stored.
-  - Every file belongs to `Demo Tenant` until login (branch 55).
+  - Without `JWT_SECRET` nobody can log in (503). Tokens aren't checked against the database, so a deleted user keeps access until the token expires (8 hours).
+  - `/ingest/email` needs an `X-API-Key` from `POST /admin/api-keys`; the key's tenant owns the invoice. The subject is accepted but not stored.
+  - Another tenant's invoice is a 404, never a 403, so ids can't be probed.
   - Tests that patch `app.state` must use `monkeypatch.setattr(..., raising=False)`: undo deletes Starlette `State` attributes.
   - If `run_match` keeps failing after extraction, the invoice stays `extracted`; the sweeper doesn't look at that status.
-  - Review endpoints don't filter by tenant, and human decisions have `decided_by_user_id` NULL with audit actor `reviewer`, until branch 56.
+  - Human decisions record `decided_by_user_id` and the user's email as audit actor; rows from before stage 10 say `reviewer`.
   - Review responses are pre-dumped with Pydantic's JSON mode so decimals stay strings; FastAPI's own encoder would turn them into floats.
 
 ### `frontend/`
 
 - **Purpose:** the clerk's review screen: the queue, one invoice beside its PO and receipts, decisions, uploads, exports.
 - **Contents:**
-  - `src/main.tsx` - query client, routes (`/` queue, `/invoices/:id` detail), layout with the `/healthz` indicator
-  - `src/api.ts` - `api()` / `request()` / `postJson()` fetch helpers, `ApiError` (message + HTTP status), response types; base URL from `VITE_API_URL` (default `/api`)
+  - `src/main.tsx` - query client, routes (`/login`, `/` queue, `/invoices/:id` detail), layout with the `/healthz` indicator, the user and Log out; no token sends you to `/login`
+  - `src/Login.tsx` - the login form; stores the token and clears the query cache
+  - `src/api.ts` - `api()` / `request()` / `postJson()` / `fetchBlob()` fetch helpers, all through `authFetch` (adds the token; any 401 clears it and goes to `/login`); `getToken` / `setToken` (localStorage); `ApiError` (message + HTTP status), response types; base URL from `VITE_API_URL` (default `/api`)
   - `src/Queue.tsx` - tabs, table, Load more, `UploadButton`, `ExportPanel`
   - `src/Detail.tsx` - header, two columns, `LineComparison`, `DecisionPanel` (approve/reject, 409 handling), `AuditPanel`
   - `src/format.ts` - status labels, `reasonSentences`, `compareLines`, peso formatting; tested in `format.test.ts`
@@ -121,11 +127,11 @@ Tumpak is a three-way-match accounts payable tool for a Philippine distributor. 
   2. Fetch it with `useQuery` / `useMutation` in the page that shows it; invalidate `["invoices"]`, `["invoice", id]` or `["audit", id]` after a change.
   3. Put pure display logic in `format.ts` with a test.
 - **Gotchas:**
-  - Vite listens on `localhost` only. Keep it that way: the API's `localhost_only` guard sees the proxy, not the browser.
   - Money and quantities are strings end to end; only percentages are computed with `Number`.
   - A stopped API comes back from the proxy as a plain-text 502; `api()` turns it into a readable error.
   - No polling: an uploaded invoice's status changes show on the next refetch (window focus or navigation).
-  - Exports are plain links, so their errors (such as a bad range) open as a JSON page instead of a banner.
+  - Links can't send the token, so the PDF and the exports go through `fetchBlob` instead of `<a href>`.
+  - Nothing in the screen is admin-only yet (imports and API keys are API-only), so there's nothing to hide from reviewers.
 
 ### `backend/migrations/`
 
@@ -136,6 +142,7 @@ Tumpak is a three-way-match accounts payable tool for a Philippine distributor. 
   - `versions/0003_invoice_tables.py` - source documents, invoices, invoice lines, partial unique index on invoice number
   - `versions/0004_decision_audit_tables.py` - match results, decisions, append-only audit log
   - `versions/0005_decision_reason.py` - `decisions.reason` for rejections
+  - `versions/0006_api_keys.py` - `api_keys` (tenant, name, key hash)
   - `env.py` - reads `DATABASE_URL`, or `config.attributes["database_url"]` in tests
 - **Depends on:** `app/models.py` metadata.
 - **Used by:** `make migrate`, the test `engine` fixture.
@@ -148,6 +155,7 @@ Tumpak is a three-way-match accounts payable tool for a Philippine distributor. 
 - **Contents:**
   - `fake_data.py` - deterministic 50-invoice dataset, `plant_errors` (8 planted problems with labels), JSON read/write in `data/fake/`
   - `seed.py` - loads the fake dataset into the database as `extracted` invoices; safe to re-run
+  - `create_user.py` - the only way to make a user: `python -m scripts.create_user EMAIL --role reviewer|admin [--tenant NAME]`, asks for the password; creates the tenant if missing
   - `match_report.py` - runs the pure matcher over the fake data and prints caught vs planted
   - `render_samples.py` - renders 30 sample invoice PDFs (every 3rd a fake scan) to `data/sample_invoices/`
   - `accuracy_report.py` - runs an extractor over the sample PDFs and scores each field
@@ -159,14 +167,14 @@ Tumpak is a three-way-match accounts payable tool for a Philippine distributor. 
 ### `backend/tests/`
 
 - **Purpose:** pytest suite. Each DB test gets a freshly migrated `tumpak_test` database.
-- **Contents:** one `test_<module>.py` per app module; `conftest.py` (database fixtures), `factories.py` (`make_tenant`, `make_vendor`, `make_invoice`, `make_pdf`), `fixtures/pdfs/`.
+- **Contents:** one `test_<module>.py` per app module; `test_auth.py` holds the role table for every route and the cross-tenant tests; `conftest.py` (database fixtures, a test `JWT_SECRET` for every test), `factories.py` (`make_tenant`, `demo_tenant`, `make_user`, `auth_header`, `make_vendor`, `make_invoice`, `make_pdf`), `fixtures/pdfs/`.
 - **Gotchas:** on some Windows machines `localhost` stalls on IPv6; set `DATABASE_URL=postgresql://tumpak:tumpak@127.0.0.1:5432/tumpak` if DB tests hang (and `REDIS_URL=redis://127.0.0.1:6379/0` if the API times out on startup).
 
 ## Root files
 
 - `Makefile` - `up`, `down`, `migrate`, `seed`
 - `docker-compose.dev.yml` - Postgres, Redis (both bound to 127.0.0.1), the worker, and n8n on 127.0.0.1:5678 behind the opt-in `email` profile
-- `.env.example` - copy to `.env`; database, Redis, extractor, API key and `INGEST_EMAIL_SECRET` settings
+- `.env.example` - copy to `.env`; database, Redis, extractor, LLM API key and `JWT_SECRET` settings
 - `backend/pyproject.toml`, `backend/uv.lock` - dependencies (uv)
 - `frontend/package.json`, `frontend/package-lock.json` - frontend dependencies and scripts (`dev`, `build`, `test`)
 - `frontend/.env.example` - `VITE_API_URL`
@@ -189,20 +197,22 @@ Tumpak is a three-way-match accounts payable tool for a Philippine distributor. 
 ## How domains connect
 
 - Upload: `main.upload_invoice` → `main._ingest` → `ingest.ingest_pdf` → queue `extract_invoice`.
-- Email: n8n workflow → `main.ingest_email` (secret header) → `main._ingest` → same path as upload, with `source='email'` and the sender.
+- Login: `main.login` → `auth.login` → JWT; every other call → `auth.current_user` → `Reviewer` / `Admin` → its `tenant_id` into `review`, `ingest` or `imports`.
+- Email: n8n workflow → `main.ingest_email` (`X-API-Key` → `auth.require_api_key` gives the tenant) → `main._ingest` → same path as upload, with `source='email'` and the sender.
 - Worker: `extract_invoice` → `extraction_job.run_extraction` → if `extracted`, `match_job.run_match` → `matching.match_invoice`.
 - Receipts: `main.import_receipts_csv` → `imports.import_receipts` commits → queue `rematch_invoice` per waiting invoice → `run_match`.
 - Review: `main` endpoints → `review.*` (sync, FastAPI runs them in a thread) → `match_job._load_po` for the detail's PO and receipts; `review.decide` → `status.transition` + `audit.write_audit`.
 - Cron: `sweep_invoices` every 5 minutes → `sweeper.sweep` → queue `extract_invoice` for re-queued invoices.
 - Every status change → `status.transition` → `audit.write_audit`.
-- Review screen: browser → Vite dev proxy `/api` → `main` review, upload and export endpoints; queries refetch after a decision or upload.
+- Review screen: browser → Vite dev proxy `/api` (with the bearer token) → `main` review, upload and export endpoints; queries refetch after a decision or upload.
 
 ## Where to add things
 
 - New match rule? `matching.py` (pure, with a test in `test_matching.py`), then a `ReasonCode` in `domain.py`.
 - New status or status move? `domain.InvoiceStatus` and `status.ALLOWED_TRANSITIONS`, plus the check constraint via a migration.
 - New table or column? `models.py` + a migration in `backend/migrations/versions/`.
-- New endpoint? `main.py`, logic in its own module.
+- New endpoint? `main.py` with a `Reviewer` / `Admin` parameter, logic in its own module taking `tenant_id`, and a line in the route sets of `tests/test_auth.py`.
+- New user or tenant? `scripts/create_user.py`.
 - New review screen data or export? `review.py`; exports go through `_stream_csv` so escaping stays shared.
 - New intake channel? An endpoint calling `main._ingest` with its own `source`, so dedupe stays shared.
 - New background job? A function in `worker.py`, added to `WorkerSettings.functions` or `cron_jobs`.
@@ -213,4 +223,4 @@ Tumpak is a three-way-match accounts payable tool for a Philippine distributor. 
 
 ---
 
-Last verified: 2026-11-05T18:37:59+08:00 at `01d6ee1` plus the uncommitted stage 9 batch on `feat/stage-9-review-screen`.
+Last verified: 2026-11-09T12:27:14+08:00 at `2c9c0b0` plus the uncommitted stage 10 batch on `feat/stage-10-auth`.

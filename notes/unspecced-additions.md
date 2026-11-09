@@ -2,6 +2,54 @@
 
 Newest first.
 
+### PDF and CSV exports fetched with the login token
+
+- **Timestamp:** 2026-11-09T12:27:14+08:00
+- **Commit:** not committed yet (user commits this batch manually; fill in the hash afterwards)
+- **Branch:** `feat/stage-10-auth`
+- **PR / Issue:** none
+- **Requested by:** required by `feat/ui-login` (59), "header on every request"
+- **Related milestone:** Stage 10 (roadmap Phase I)
+- **Why it's not in the spec:** The PDF and exports were plain links (branches 40, 52), which can't carry an `Authorization` header, so they would all 401 behind auth.
+- **What changed:**
+  - `frontend/src/api.ts` - `fetchBlob()`
+  - `frontend/src/Detail.tsx` - "Open original PDF" is a button that opens the fetched PDF in a new tab
+  - `frontend/src/Queue.tsx` - export buttons download the fetched CSV; errors now show as a banner
+- **DB / env / dependency changes:** none
+- **Status:** active
+- **Notes:** The whole CSV is held in the browser before saving. Fine for V1 volumes.
+
+### `JWT_SECRET` and `TOKEN_HOURS` settings
+
+- **Timestamp:** 2026-11-09T12:27:14+08:00
+- **Commit:** not committed yet (user commits this batch manually; fill in the hash afterwards)
+- **Branch:** `feat/stage-10-auth`
+- **PR / Issue:** none
+- **Requested by:** required by `feat/auth-login` (55); token lifetime picked by user in chat (8 hours)
+- **Related milestone:** Stage 10 (roadmap Phase I)
+- **Why it's not in the spec:** The spec asks for a short-lived JWT but names no key or lifetime.
+- **What changed:**
+  - `backend/app/config.py` - `jwt_secret`, `token_hours` (default 8); `ingest_email_secret` removed
+  - `.env.example` - `JWT_SECRET` replaces `INGEST_EMAIL_SECRET`
+- **DB / env / dependency changes:** new env var `JWT_SECRET` (required to log in); `INGEST_EMAIL_SECRET` removed; new packages `argon2-cffi`, `pyjwt`
+- **Status:** active
+- **Notes:** No secret means login answers 503 and every token is refused.
+
+### User CLI creates the tenant if missing
+
+- **Timestamp:** 2026-11-09T12:27:14+08:00
+- **Commit:** not committed yet (user commits this batch manually; fill in the hash afterwards)
+- **Branch:** `feat/stage-10-auth`
+- **PR / Issue:** none
+- **Requested by:** required by `feat/auth-tenant-scoping` (57); there's no other way to make a second tenant
+- **Related milestone:** Stage 10 (roadmap Phase I)
+- **Why it's not in the spec:** Branch 55 asks for a CLI to create a user; tenants only came from `make seed`.
+- **What changed:**
+  - `backend/scripts/create_user.py` - `--tenant` (default `Demo Tenant`) is created when it doesn't exist
+- **DB / env / dependency changes:** none
+- **Status:** active
+- **Notes:** Onboarding UI stays parked.
+
 ### "All" tab in the queue
 
 - **Timestamp:** 2026-11-05T18:37:59+08:00
