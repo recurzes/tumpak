@@ -13,7 +13,7 @@ from app.ingest import DEMO_TENANT_NAME, ingest_pdf
 from app.models import AuditLog, Invoice, InvoiceLine, Vendor
 from app.storage import DiskStorage
 from app.worker import MAX_TRIES, extract_invoice
-from tests.factories import make_pdf, make_tenant
+from tests.factories import demo_tenant, make_pdf, make_tenant
 
 # FAKE_DRAFT reads this vendor and invoice number, whatever the PDF says.
 VENDOR_NAME = json.loads(FAKE_DRAFT)["vendor_name"]
@@ -46,8 +46,13 @@ def known_vendor(engine) -> None:
     _make_tenant(engine, Vendor(name=VENDOR_NAME))
 
 
+def _demo_tenant_id(engine) -> int:
+    with Session(engine) as session:
+        return demo_tenant(session).id
+
+
 def _upload(engine, storage, text: str = "Invoice from a known vendor. " * 6) -> int:
-    return ingest_pdf(engine, storage, make_pdf(text), "upload")[0]
+    return ingest_pdf(engine, storage, _demo_tenant_id(engine), make_pdf(text), "upload")[0]
 
 
 def _audit(engine, invoice_id: int) -> list[dict]:
@@ -111,7 +116,9 @@ def test_a_misreading_ends_in_extraction_failed_without_a_retry(engine, storage,
 
 
 def test_a_broken_pdf_is_retried_then_ends_in_extraction_failed(engine, storage, known_vendor):
-    invoice_id = ingest_pdf(engine, storage, b"%PDF-1.7\nbroken", "upload")[0]
+    invoice_id = ingest_pdf(
+        engine, storage, _demo_tenant_id(engine), b"%PDF-1.7\nbroken", "upload"
+    )[0]
     ctx = {"engine": engine, "storage": storage, "extractor": FakeExtractor()}
 
     for job_try in range(1, MAX_TRIES):

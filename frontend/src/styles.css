@@ -56,6 +56,23 @@ a {
   color: var(--error-border);
   font-weight: 600;
 }
+.user {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.login {
+  max-width: 360px;
+  margin: 15vh auto 0;
+}
+.login form {
+  padding: 16px;
+}
+.login h1 {
+  margin-top: 0;
+}
 
 button,
 .button {

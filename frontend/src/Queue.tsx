@@ -1,7 +1,7 @@
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
-import { api, API_URL, request, type InvoiceSummary } from "./api";
+import { api, fetchBlob, request, type InvoiceSummary } from "./api";
 import { peso, reasonSentences } from "./format";
 import { ErrorBanner, ReasonBadges, Skeleton, StatusTag } from "./ui";
 
@@ -155,7 +155,20 @@ function ExportPanel() {
   const [from, setFrom] = useState(isoDate(new Date(today.getFullYear(), today.getMonth(), 1)));
   const [to, setTo] = useState(isoDate(today));
   const ready = from && to && from <= to;
-  const href = (name: string) => `${API_URL}/exports/${name}.csv?from=${from}&to=${to}`;
+  const [error, setError] = useState<Error | null>(null);
+  const download = async (name: string) => {
+    setError(null);
+    try {
+      const url = URL.createObjectURL(await fetchBlob(`/exports/${name}.csv?from=${from}&to=${to}`));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `${name}.csv`;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url));
+    } catch (e) {
+      setError(e as Error);
+    }
+  };
 
   return (
     <fieldset className="exports">
@@ -168,16 +181,17 @@ function ExportPanel() {
       </label>
       {ready ? (
         <>
-          <a className="button" href={href("approved")} download>
+          <button type="button" onClick={() => download("approved")}>
             Approved invoices
-          </a>
-          <a className="button" href={href("audit")} download>
+          </button>
+          <button type="button" onClick={() => download("audit")}>
             Audit log
-          </a>
+          </button>
         </>
       ) : (
         <span className="hint">Pick a start date on or before the end date.</span>
       )}
+      {error && <ErrorBanner error={error} />}
     </fieldset>
   );
 }

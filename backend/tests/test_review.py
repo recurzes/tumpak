@@ -16,10 +16,8 @@ from app.review import APPROVED_HEADER, AUDIT_HEADER, MANILA, _cell
 from app.status import transition
 from app.storage import DiskStorage
 from scripts.seed import seed
-from tests.factories import make_invoice, make_pdf, make_tenant
+from tests.factories import auth_header, demo_tenant, make_invoice, make_pdf, make_user
 from tests.test_match_job import PLANTED
-
-LOCALHOST = ("127.0.0.1", 50000)
 
 
 @pytest.fixture
@@ -27,7 +25,10 @@ def client(engine, tmp_path, monkeypatch) -> TestClient:
     # raising=False: monkeypatch's undo deletes State attributes, so a later test finds none.
     monkeypatch.setattr(app.state, "engine", engine, raising=False)
     monkeypatch.setattr(app.state, "storage", DiskStorage(tmp_path), raising=False)
-    return TestClient(app, client=LOCALHOST)
+    # The seeded tenant, so the reviewer sees what `matched` and `_invoices` create.
+    with Session(engine) as session, session.begin():
+        headers = auth_header(make_user(session, demo_tenant(session), email="clerk@example.com"))
+    return TestClient(app, headers=headers)
 
 
 @pytest.fixture
@@ -48,7 +49,7 @@ def matched(engine) -> dict[str, int]:
 
 def _invoices(engine, *statuses: str) -> list[int]:
     with Session(engine) as session, session.begin():
-        tenant = make_tenant(session)
+        tenant = demo_tenant(session)
         return [
             make_invoice(session, tenant, f"hash-{n}", status=status).id
             for n, status in enumerate(statuses)
@@ -147,9 +148,10 @@ def test_approve_writes_decision_and_audit_and_bumps_version(engine, client, mat
     with Session(engine) as session:
         decision = session.scalars(select(Decision).where(Decision.invoice_id == invoice_id)).one()
         assert (decision.action, decision.note) == ("approve", "Supplier confirmed")
+        assert decision.decided_by_user_id is not None
         actions = session.scalars(
             select(AuditLog.action)
-            .where(AuditLog.invoice_id == invoice_id, AuditLog.actor == "reviewer")
+            .where(AuditLog.invoice_id == invoice_id, AuditLog.actor == "clerk@example.com")
             .order_by(AuditLog.id)
         ).all()
         assert actions == ["status_changed", "decided"]

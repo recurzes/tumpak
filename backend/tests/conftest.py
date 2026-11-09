@@ -9,9 +9,15 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
 
 from app.config import Settings
+from app.main import app
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 TEST_DATABASE = "tumpak_test"
+
+
+@pytest.fixture(autouse=True)
+def jwt_secret(monkeypatch) -> None:
+    monkeypatch.setattr(app.state.settings, "jwt_secret", "test-only-secret-at-least-32-bytes-long")
 
 
 @pytest.fixture

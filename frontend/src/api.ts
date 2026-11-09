@@ -84,15 +84,55 @@ export class ApiError extends Error {
   }
 }
 
-export const api = <T>(path: string, init?: RequestInit) => request<T>(path, init).then((r) => r.body);
+export interface Me {
+  id: number;
+  email: string;
+  role: "reviewer" | "admin";
+  tenant_id: number;
+}
 
-export async function request<T>(path: string, init?: RequestInit): Promise<{ status: number; body: T }> {
+// localStorage so a refresh keeps the login; the token expires after 8 hours anyway.
+const TOKEN_KEY = "tumpak.token";
+
+export function getToken(): string | null {
+  try {
+    return localStorage.getItem(TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function setToken(token: string | null) {
+  try {
+    if (token) localStorage.setItem(TOKEN_KEY, token);
+    else localStorage.removeItem(TOKEN_KEY);
+  } catch {
+    // Blocked storage: the login just won't survive a refresh.
+  }
+}
+
+/** fetch with the login token. A 401 means the login is gone, so it's back to the login page. */
+async function authFetch(path: string, init?: RequestInit): Promise<Response> {
+  const headers = new Headers(init?.headers);
+  const token = getToken();
+  if (token) headers.set("Authorization", `Bearer ${token}`);
   let response: Response;
   try {
-    response = await fetch(API_URL + path, init);
+    response = await fetch(API_URL + path, { ...init, headers });
   } catch {
     throw new ApiError("Can't reach the server. Check that the API is running.", 0);
   }
+  if (response.status === 401 && path !== "/auth/login") {
+    setToken(null);
+    window.location.assign("/login");
+  }
+  return response;
+}
+
+export const api = <T>(path: string, init?: RequestInit) => request<T>(path, init).then((r) => r.body);
+
+export async function request<T>(path: string, init?: RequestInit): Promise<{ status: number; body: T }> {
+  const response = await authFetch(path, init);
   const body = await response.json().catch(() => null);
   if (!response.ok) {
     // FastAPI puts its message in `detail` (a list for validation errors); a dead proxy target has none.
@@ -103,6 +143,19 @@ export async function request<T>(path: string, init?: RequestInit): Promise<{ st
     );
   }
   return { status: response.status, body: body as T };
+}
+
+/** For files: links can't carry the login header, so they are fetched and handed over as a blob. */
+export async function fetchBlob(path: string): Promise<Blob> {
+  const response = await authFetch(path);
+  if (!response.ok) {
+    const body = await response.json().catch(() => null);
+    throw new ApiError(
+      typeof body?.detail === "string" ? body.detail : `Download failed (HTTP ${response.status})`,
+      response.status,
+    );
+  }
+  return response.blob();
 }
 
 export const postJson = <T>(path: string, data: unknown) =>

@@ -13,6 +13,7 @@ from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.orm import Session
 
 from app.audit import write_audit
+from app.auth import AuthUser
 from app.domain import DecisionAction, InvoiceStatus
 from app.match_job import _load_po
 from app.models import (
@@ -33,8 +34,6 @@ _JSON = TypeAdapter(Any)
 _EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
 # The client is in the Philippines, which has no daylight saving.
 MANILA = timezone(timedelta(hours=8))
-# shortcut: every person is "reviewer" and decided_by_user_id stays NULL, until branch 56.
-REVIEWER = "reviewer"
 STATUS_FOR = {
     DecisionAction.APPROVE: InvoiceStatus.APPROVED,
     DecisionAction.REJECT: InvoiceStatus.REJECTED,
@@ -45,9 +44,10 @@ def _row(obj: Base) -> dict[str, Any]:
     return {column.key: getattr(obj, column.key) for column in obj.__table__.columns}
 
 
-def _get(session: Session, invoice_id: int) -> Invoice:
+def _get(session: Session, tenant_id: int, invoice_id: int) -> Invoice:
     invoice = session.get(Invoice, invoice_id)
-    if invoice is None:
+    # Another tenant's invoice is "not found" too, so ids can't be probed.
+    if invoice is None or invoice.tenant_id != tenant_id:
         raise HTTPException(404, "Invoice not found")
     return invoice
 
@@ -96,12 +96,13 @@ def _parse_cursor(cursor: str) -> tuple[datetime, int]:
 
 
 def list_invoices(
-    engine: Engine, status: InvoiceStatus | None, cursor: str | None, limit: int
+    engine: Engine, tenant_id: int, status: InvoiceStatus | None, cursor: str | None, limit: int
 ) -> dict[str, Any]:
     """Newest first. `next_cursor` is None on the last page."""
     query = (
         select(Invoice, Vendor.name)
         .outerjoin(Vendor, Vendor.id == Invoice.vendor_id)
+        .where(Invoice.tenant_id == tenant_id)
         # Rows created in one transaction share created_at, so id breaks the tie.
         .order_by(Invoice.created_at.desc(), Invoice.id.desc())
         .limit(limit + 1)
@@ -124,10 +125,10 @@ def list_invoices(
         )
 
 
-def invoice_detail(engine: Engine, invoice_id: int) -> dict[str, Any]:
+def invoice_detail(engine: Engine, tenant_id: int, invoice_id: int) -> dict[str, Any]:
     """Everything the review screen needs for one invoice, including `version`."""
     with Session(engine) as session:
-        invoice = _get(session, invoice_id)
+        invoice = _get(session, tenant_id, invoice_id)
         vendor = invoice.vendor_id and session.get(Vendor, invoice.vendor_id)
         lines = session.scalars(
             select(InvoiceLine)
@@ -164,12 +165,12 @@ def invoice_detail(engine: Engine, invoice_id: int) -> dict[str, Any]:
         )
 
 
-def invoice_document(engine: Engine, storage: Storage, invoice_id: int) -> bytes:
+def invoice_document(engine: Engine, storage: Storage, tenant_id: int, invoice_id: int) -> bytes:
     with Session(engine) as session:
         key = session.scalar(
             select(SourceDocument.storage_key)
             .join(Invoice, Invoice.source_document_id == SourceDocument.id)
-            .where(Invoice.id == invoice_id)
+            .where(Invoice.id == invoice_id, Invoice.tenant_id == tenant_id)
         )
     if key is None:
         raise HTTPException(404, "Invoice not found")
@@ -178,6 +179,7 @@ def invoice_document(engine: Engine, storage: Storage, invoice_id: int) -> bytes
 
 def decide(
     engine: Engine,
+    user: AuthUser,
     invoice_id: int,
     action: DecisionAction,
     version: int,
@@ -194,6 +196,7 @@ def decide(
             update(Invoice)
             .where(
                 Invoice.id == invoice_id,
+                Invoice.tenant_id == user.tenant_id,
                 Invoice.version == version,
                 Invoice.status == InvoiceStatus.EXCEPTION,
             )
@@ -201,28 +204,28 @@ def decide(
             .returning(Invoice)
         )
         if invoice is None:
-            _get(session, invoice_id)
+            _get(session, user.tenant_id, invoice_id)
             raise HTTPException(409, "Invoice was changed or decided by someone else; reload it")
 
-        transition(invoice, STATUS_FOR[action], actor=REVIEWER)
+        transition(invoice, STATUS_FOR[action], actor=user.email)
         decision = Decision(
             tenant_id=invoice.tenant_id,
             invoice_id=invoice.id,
-            decided_by_user_id=None,
+            decided_by_user_id=user.id,
             action=action,
             note=note,
             reason=reason,
         )
         session.add(decision)
         after = {"action": action, "note": note, "reason": reason}
-        write_audit(session, REVIEWER, "decided", decision, None, after)
+        write_audit(session, user.email, "decided", decision, None, after)
         return {"id": invoice.id, "status": invoice.status, "version": invoice.version}
 
 
-def audit_trail(engine: Engine, invoice_id: int) -> list[dict[str, Any]]:
+def audit_trail(engine: Engine, tenant_id: int, invoice_id: int) -> list[dict[str, Any]]:
     """Every event for one invoice, oldest first."""
     with Session(engine) as session:
-        _get(session, invoice_id)
+        _get(session, tenant_id, invoice_id)
         rows = session.scalars(
             select(AuditLog).where(AuditLog.invoice_id == invoice_id).order_by(AuditLog.id)
         )
@@ -290,7 +293,7 @@ AUDIT_HEADER = [
 ]
 
 
-def export_approved(engine: Engine, start: date, end: date) -> Iterator[str]:
+def export_approved(engine: Engine, tenant_id: int, start: date, end: date) -> Iterator[str]:
     """Invoices approved in the range. `approved` is final, so its status time is the approval."""
     return _stream_csv(
         engine,
@@ -307,6 +310,7 @@ def export_approved(engine: Engine, start: date, end: date) -> Iterator[str]:
         )
         .outerjoin(Vendor, Vendor.id == Invoice.vendor_id)
         .where(
+            Invoice.tenant_id == tenant_id,
             Invoice.status == InvoiceStatus.APPROVED,
             *_between(Invoice.status_changed_at, start, end),
         )
@@ -315,7 +319,7 @@ def export_approved(engine: Engine, start: date, end: date) -> Iterator[str]:
     )
 
 
-def export_audit(engine: Engine, start: date, end: date) -> Iterator[str]:
+def export_audit(engine: Engine, tenant_id: int, start: date, end: date) -> Iterator[str]:
     return _stream_csv(
         engine,
         select(
@@ -329,7 +333,7 @@ def export_audit(engine: Engine, start: date, end: date) -> Iterator[str]:
             AuditLog.before,
             AuditLog.after,
         )
-        .where(*_between(AuditLog.created_at, start, end))
+        .where(AuditLog.tenant_id == tenant_id, *_between(AuditLog.created_at, start, end))
         .order_by(AuditLog.id),
         AUDIT_HEADER,
     )

@@ -1,4 +1,3 @@
-import secrets
 from collections.abc import AsyncIterator, Iterator
 from contextlib import asynccontextmanager
 from datetime import date
@@ -6,23 +5,14 @@ from typing import Annotated, Any
 
 from arq import create_pool
 from arq.connections import RedisSettings
-from fastapi import (
-    Depends,
-    FastAPI,
-    Form,
-    Header,
-    HTTPException,
-    Query,
-    Request,
-    Response,
-    UploadFile,
-)
+from fastapi import FastAPI, Form, HTTPException, Query, Request, Response, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import create_engine
 
-from app import review
+from app import auth, review
+from app.auth import Admin, ApiKeyTenant, AuthUser, Reviewer
 from app.config import Settings
 from app.domain import DecisionAction, InvoiceStatus
 from app.extraction import get_extractor
@@ -47,19 +37,6 @@ app.state.engine = create_engine(app.state.settings.database_url)
 app.state.storage = DiskStorage(app.state.settings.storage_dir)
 
 
-def localhost_only(request: Request) -> None:
-    # Temporary until branch 56. Only holds while nothing proxies to the API from this machine.
-    if request.client is None or request.client.host not in {"127.0.0.1", "::1"}:
-        raise HTTPException(403, "Only reachable from localhost")
-
-
-def email_secret(request: Request, x_ingest_secret: Annotated[str, Header()] = "") -> None:
-    # Temporary until branch 58 replaces it with an API key. Unset secret means nobody gets in.
-    expected = request.app.state.settings.ingest_email_secret
-    if not expected or not secrets.compare_digest(x_ingest_secret.encode(), expected.encode()):
-        raise HTTPException(401, "Missing or wrong X-Ingest-Secret header")
-
-
 @app.exception_handler(ImportRejected)
 async def import_rejected(request: Request, error: ImportRejected) -> JSONResponse:
     return JSONResponse({"errors": error.errors}, status_code=422)
@@ -77,8 +54,39 @@ def healthz() -> dict[str, str]:
     return {"status": "ok"}
 
 
+class Credentials(BaseModel):
+    email: str
+    password: str
+
+
+@app.post("/auth/login")
+def login(body: Credentials, request: Request) -> dict[str, str]:
+    state = request.app.state
+    token = auth.login(state.engine, state.settings, body.email, body.password)
+    return {"access_token": token, "token_type": "bearer"}
+
+
+@app.get("/me")
+def me(user: Reviewer) -> AuthUser:
+    return user
+
+
+class ApiKeyRequest(BaseModel):
+    name: str = Field(min_length=1)
+
+
+@app.post("/admin/api-keys", status_code=201)
+def create_api_key(body: ApiKeyRequest, user: Admin, request: Request) -> dict[str, int | str]:
+    return auth.create_api_key(request.app.state.engine, user.tenant_id, body.name)
+
+
 async def _ingest(
-    file: UploadFile, request: Request, response: Response, source: str, sender: str | None = None
+    file: UploadFile,
+    request: Request,
+    response: Response,
+    tenant_id: int,
+    source: str,
+    sender: str | None = None,
 ) -> dict[str, int]:
     """Shared by upload and email, so both check and dedupe a PDF the same way."""
     data = await file.read(MAX_UPLOAD_BYTES + 1)
@@ -90,7 +98,7 @@ async def _ingest(
 
     state = request.app.state
     invoice_id, created = await run_in_threadpool(
-        ingest_pdf, state.engine, state.storage, data, source, sender
+        ingest_pdf, state.engine, state.storage, tenant_id, data, source, sender
     )
     if created:
         await state.queue.enqueue_job("extract_invoice", invoice_id)
@@ -98,35 +106,42 @@ async def _ingest(
     return {"invoice_id": invoice_id}
 
 
-@app.post("/invoices/upload", dependencies=[Depends(localhost_only)])
-async def upload_invoice(file: UploadFile, request: Request, response: Response) -> dict[str, int]:
-    return await _ingest(file, request, response, "upload")
+@app.post("/invoices/upload")
+async def upload_invoice(
+    file: UploadFile, user: Reviewer, request: Request, response: Response
+) -> dict[str, int]:
+    return await _ingest(file, request, response, user.tenant_id, "upload")
 
 
-@app.post("/ingest/email", dependencies=[Depends(email_secret)])
+@app.post("/ingest/email")
 async def ingest_email(
     file: UploadFile,
     sender: Annotated[str, Form()],
+    tenant_id: ApiKeyTenant,
     request: Request,
     response: Response,
     # Accepted so the workflow can send it; not stored until a screen needs it.
     subject: Annotated[str | None, Form()] = None,
 ) -> dict[str, int]:
-    return await _ingest(file, request, response, "email", sender)
+    return await _ingest(file, request, response, tenant_id, "email", sender)
 
 
-@app.post("/admin/imports/purchase-orders", dependencies=[Depends(localhost_only)])
-async def import_purchase_orders_csv(file: UploadFile, request: Request) -> dict[str, int]:
+@app.post("/admin/imports/purchase-orders")
+async def import_purchase_orders_csv(
+    file: UploadFile, user: Admin, request: Request
+) -> dict[str, int]:
     data = await _read_csv(file)
-    rows = await run_in_threadpool(import_purchase_orders, request.app.state.engine, data)
+    rows = await run_in_threadpool(
+        import_purchase_orders, request.app.state.engine, user.tenant_id, data
+    )
     return {"imported_rows": rows}
 
 
-@app.post("/admin/imports/receipts", dependencies=[Depends(localhost_only)])
-async def import_receipts_csv(file: UploadFile, request: Request) -> dict[str, int]:
+@app.post("/admin/imports/receipts")
+async def import_receipts_csv(file: UploadFile, user: Admin, request: Request) -> dict[str, int]:
     data = await _read_csv(file)
     state = request.app.state
-    rows, waiting = await run_in_threadpool(import_receipts, state.engine, data)
+    rows, waiting = await run_in_threadpool(import_receipts, state.engine, user.tenant_id, data)
     # The import has committed, so each re-match sees the new receipts.
     for invoice_id in waiting:
         await state.queue.enqueue_job("rematch_invoice", invoice_id)
@@ -142,46 +157,52 @@ class Rejection(Approval):
     reason: str = Field(min_length=1)
 
 
-@app.get("/invoices", dependencies=[Depends(localhost_only)])
+@app.get("/invoices")
 def list_invoices(
     request: Request,
+    user: Reviewer,
     status: InvoiceStatus | None = None,
     cursor: str | None = None,
     limit: Annotated[int, Query(ge=1, le=200)] = 50,
 ) -> dict[str, Any]:
-    return review.list_invoices(request.app.state.engine, status, cursor, limit)
+    return review.list_invoices(request.app.state.engine, user.tenant_id, status, cursor, limit)
 
 
-@app.get("/invoices/{invoice_id}", dependencies=[Depends(localhost_only)])
-def get_invoice(invoice_id: int, request: Request) -> dict[str, Any]:
-    return review.invoice_detail(request.app.state.engine, invoice_id)
+@app.get("/invoices/{invoice_id}")
+def get_invoice(invoice_id: int, user: Reviewer, request: Request) -> dict[str, Any]:
+    return review.invoice_detail(request.app.state.engine, user.tenant_id, invoice_id)
 
 
-@app.get("/invoices/{invoice_id}/document", dependencies=[Depends(localhost_only)])
-def get_invoice_document(invoice_id: int, request: Request) -> Response:
+@app.get("/invoices/{invoice_id}/document")
+def get_invoice_document(invoice_id: int, user: Reviewer, request: Request) -> Response:
     state = request.app.state
     return Response(
-        review.invoice_document(state.engine, state.storage, invoice_id),
+        review.invoice_document(state.engine, state.storage, user.tenant_id, invoice_id),
         media_type="application/pdf",
     )
 
 
-@app.get("/invoices/{invoice_id}/audit", dependencies=[Depends(localhost_only)])
-def get_invoice_audit(invoice_id: int, request: Request) -> list[dict[str, Any]]:
-    return review.audit_trail(request.app.state.engine, invoice_id)
+@app.get("/invoices/{invoice_id}/audit")
+def get_invoice_audit(invoice_id: int, user: Reviewer, request: Request) -> list[dict[str, Any]]:
+    return review.audit_trail(request.app.state.engine, user.tenant_id, invoice_id)
 
 
-@app.post("/invoices/{invoice_id}/approve", dependencies=[Depends(localhost_only)])
-def approve_invoice(invoice_id: int, body: Approval, request: Request) -> dict[str, Any]:
+@app.post("/invoices/{invoice_id}/approve")
+def approve_invoice(
+    invoice_id: int, body: Approval, user: Reviewer, request: Request
+) -> dict[str, Any]:
     return review.decide(
-        request.app.state.engine, invoice_id, DecisionAction.APPROVE, body.version, body.note
+        request.app.state.engine, user, invoice_id, DecisionAction.APPROVE, body.version, body.note
     )
 
 
-@app.post("/invoices/{invoice_id}/reject", dependencies=[Depends(localhost_only)])
-def reject_invoice(invoice_id: int, body: Rejection, request: Request) -> dict[str, Any]:
+@app.post("/invoices/{invoice_id}/reject")
+def reject_invoice(
+    invoice_id: int, body: Rejection, user: Reviewer, request: Request
+) -> dict[str, Any]:
     return review.decide(
         request.app.state.engine,
+        user,
         invoice_id,
         DecisionAction.REJECT,
         body.version,
@@ -202,11 +223,17 @@ DateFrom = Annotated[date, Query(alias="from")]
 DateTo = Annotated[date, Query(alias="to")]
 
 
-@app.get("/exports/approved.csv", dependencies=[Depends(localhost_only)])
-def export_approved(request: Request, start: DateFrom, end: DateTo) -> StreamingResponse:
-    return _csv(review.export_approved(request.app.state.engine, start, end), "approved.csv")
+@app.get("/exports/approved.csv")
+def export_approved(
+    request: Request, user: Reviewer, start: DateFrom, end: DateTo
+) -> StreamingResponse:
+    rows = review.export_approved(request.app.state.engine, user.tenant_id, start, end)
+    return _csv(rows, "approved.csv")
 
 
-@app.get("/exports/audit.csv", dependencies=[Depends(localhost_only)])
-def export_audit(request: Request, start: DateFrom, end: DateTo) -> StreamingResponse:
-    return _csv(review.export_audit(request.app.state.engine, start, end), "audit.csv")
+@app.get("/exports/audit.csv")
+def export_audit(
+    request: Request, user: Reviewer, start: DateFrom, end: DateTo
+) -> StreamingResponse:
+    rows = review.export_audit(request.app.state.engine, user.tenant_id, start, end)
+    return _csv(rows, "audit.csv")
