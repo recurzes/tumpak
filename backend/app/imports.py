@@ -15,7 +15,6 @@ from sqlalchemy.orm import Session
 
 from app.domain import InvoiceStatus
 from app.extraction_job import resolve_vendor
-from app.ingest import demo_tenant_id
 from app.models import Base, GoodsReceipt, GRNLine, Invoice, POLine, PurchaseOrder
 
 
@@ -105,7 +104,7 @@ def _reject_if(errors: list[dict]) -> None:
         raise ImportRejected(sorted(errors, key=lambda error: error["row"]))
 
 
-def import_purchase_orders(engine: Engine, data: bytes) -> int:
+def import_purchase_orders(engine: Engine, tenant_id: int, data: bytes) -> int:
     """Upserts POs by number and their lines by line number, all or nothing.
 
     Lines missing from the file are kept, since receipts may point at them.
@@ -114,7 +113,6 @@ def import_purchase_orders(engine: Engine, data: bytes) -> int:
     rows, errors = _parse(data, PORow)
     try:
         with Session(engine) as session, session.begin():
-            tenant_id = demo_tenant_id(session)
             first_rows: dict[str, PORow] = {}
             vendor_ids: dict[str, int | None] = {}
             seen: set[tuple] = set()
@@ -170,7 +168,7 @@ def import_purchase_orders(engine: Engine, data: bytes) -> int:
     return len(rows)
 
 
-def import_receipts(engine: Engine, data: bytes) -> tuple[int, list[int]]:
+def import_receipts(engine: Engine, tenant_id: int, data: bytes) -> tuple[int, list[int]]:
     """Upserts receipts by number and their lines by SKU, all or nothing.
 
     Returns the number of rows imported, and the invoices waiting on those POs, which the
@@ -178,7 +176,6 @@ def import_receipts(engine: Engine, data: bytes) -> tuple[int, list[int]]:
     """
     rows, errors = _parse(data, ReceiptRow)
     with Session(engine) as session, session.begin():
-        tenant_id = demo_tenant_id(session)
         po_numbers = {row.po_number for _, row in rows}
         po_ids = dict(
             session.execute(

@@ -15,6 +15,7 @@ ENTITIES = {
     "match_results",
     "decisions",
     "audit_log",
+    "api_keys",
 }
 
 

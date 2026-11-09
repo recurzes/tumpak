@@ -112,9 +112,10 @@ def test_a_failure_part_way_leaves_nothing_behind(engine, invoice_ids, monkeypat
 
 
 def test_worker_matches_right_after_extraction(engine, tmp_path):
-    _make_tenant(engine, Vendor(name=VENDOR_NAME))
+    tenant_id = _make_tenant(engine, Vendor(name=VENDOR_NAME))
     storage = DiskStorage(tmp_path)
-    invoice_id = ingest_pdf(engine, storage, make_pdf("Invoice from a vendor. " * 6), "upload")[0]
+    pdf = make_pdf("Invoice from a vendor. " * 6)
+    invoice_id = ingest_pdf(engine, storage, tenant_id, pdf, "upload")[0]
     ctx = {"engine": engine, "storage": storage, "extractor": FakeExtractor(), "job_try": 1}
 
     asyncio.run(extract_invoice(ctx, invoice_id))

@@ -14,5 +14,7 @@ class Settings(BaseSettings):
     anthropic_model: str = "claude-opus-5-5"
     openai_api_key: str | None = None
     openai_model: str | None = None
-    # Shared secret n8n sends to /ingest/email. Temporary until the API key in branch 58.
-    ingest_email_secret: str | None = None
+    # Signs login tokens. Unset means nobody can log in.
+    jwt_secret: str | None = None
+    # One workday; there are no refresh tokens.
+    token_hours: int = 8
