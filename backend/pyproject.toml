@@ -15,7 +15,9 @@ dependencies = [
     "pyjwt>=2.15.1",
     "pymupdf>=2.0",
     "python-multipart>=0.0.33",
+    "sentry-sdk>=2.74.0",
     "sqlalchemy>=2.1",
+    "structlog>=26.1.0",
     "uvicorn",
 ]
 

@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { api, fetchBlob, request, type InvoiceSummary } from "./api";
@@ -40,7 +40,10 @@ export function QueuePage() {
   return (
     <>
       <div className="toolbar">
-        <h1>Invoices</h1>
+        <div className="heading">
+          <h1>Invoices</h1>
+          <FailedCount />
+        </div>
         <UploadButton />
       </div>
       <ExportPanel />
@@ -105,6 +108,21 @@ export function QueuePage() {
         </button>
       )}
     </>
+  );
+}
+
+// Under ["invoices"], so an upload or a decision refreshes it with the list.
+function FailedCount() {
+  const counts = useQuery({
+    queryKey: ["invoices", "counts"],
+    queryFn: () => api<Record<string, number>>("/invoices/counts"),
+  });
+  const failed = counts.data?.extraction_failed ?? 0;
+  if (!failed) return null;
+  return (
+    <Link className="failed-count" to="/?tab=extraction_failed">
+      {failed} failed
+    </Link>
   );
 }
 

@@ -18,3 +18,5 @@ class Settings(BaseSettings):
     jwt_secret: str | None = None
     # One workday; there are no refresh tokens.
     token_hours: int = 8
+    # Unset means errors go to the logs only.
+    sentry_dsn: str | None = None

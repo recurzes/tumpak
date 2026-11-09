@@ -239,6 +239,14 @@ Write the one-page proposal she asked for. Checklist:
 
 Newest first. Branch 25 asks for this section, which didn't exist before.
 
+### Hardening (stage 11)
+
+- **Failure drills (60 to 63):** automated in `backend/tests/test_failure_drills.py`, results in `docs/failure-drills.md`. The worker kill is simulated in-process: the job dies where a kill would leave it, with `processing` committed and nothing else.
+- **Logs (64):** JSON lines on stdout through `structlog`: one per API request (method, path, status, ms, `request_id`) and one per worker event (invoice id, status, error type). Every response carries `X-Request-ID`, also set as a Sentry tag. Never amounts, vendor names, query strings, bodies or exception messages. arq's and uvicorn's own lines stay plain text.
+- **Sentry (64):** on when `SENTRY_DSN` is set, for the API and the worker. It gets the error type and stack trace with source lines. Request bodies, local variables, breadcrumbs, exception messages and PII are off or scrubbed (`app/observability.py`). `send_default_pii` is deprecated in favour of `data_collection`, but there every field left out defaults to collecting, so the old options stay for now.
+- **Sentry is a third party:** it receives stack traces, URL paths with invoice ids, and request metadata. Tell the client's owner alongside the LLM provider.
+- **Failed count (gap in 65):** new `GET /invoices/counts`, the caller's tenant's invoices per status (a status with none is left out). The queue header shows a red "N failed" link to the Failed tab, hidden at zero.
+
 ### Auth (stage 10)
 
 - **Roles (gap in 56, confirmed 2026-11-09):** `/admin/*` (CSV imports, API keys) needs `admin`. Everything else (`/me`, upload, the queue, detail, document, audit, approve, reject, exports) needs `reviewer`, and admins pass too. `/healthz` and `/auth/login` are public. `/ingest/email` takes only an API key. `test_every_route_is_listed` fails when a new route isn't given a role.

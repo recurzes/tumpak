@@ -1,8 +1,12 @@
-from collections.abc import AsyncIterator, Iterator
+from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
 from contextlib import asynccontextmanager
 from datetime import date
+from time import perf_counter
 from typing import Annotated, Any
+from uuid import uuid4
 
+import sentry_sdk
+import structlog
 from arq import create_pool
 from arq.connections import RedisSettings
 from fastapi import FastAPI, Form, HTTPException, Query, Request, Response, UploadFile
@@ -18,9 +22,11 @@ from app.domain import DecisionAction, InvoiceStatus
 from app.extraction import get_extractor
 from app.imports import ImportRejected, import_purchase_orders, import_receipts
 from app.ingest import ingest_pdf
+from app.observability import setup
 from app.storage import DiskStorage
 
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024
+log = structlog.get_logger()
 
 
 @asynccontextmanager
@@ -30,11 +36,36 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     await app.state.queue.aclose()
 
 
+settings = Settings()
+# Before the app exists, so Sentry can hook into it.
+setup(settings)
 app = FastAPI(title="Tumpak", lifespan=lifespan)
-app.state.settings = Settings()
+app.state.settings = settings
 app.state.extractor = get_extractor(app.state.settings)
 app.state.engine = create_engine(app.state.settings.database_url)
 app.state.storage = DiskStorage(app.state.settings.storage_dir)
+
+
+@app.middleware("http")
+async def request_log(
+    request: Request, call_next: Callable[[Request], Awaitable[Response]]
+) -> Response:
+    """One JSON line per request, and the same id on the response, the logs and in Sentry."""
+    request_id = uuid4().hex
+    started = perf_counter()
+    # The path only: query strings and bodies stay out of the logs.
+    fields = {"method": request.method, "path": request.url.path}
+    with structlog.contextvars.bound_contextvars(request_id=request_id):
+        sentry_sdk.set_tag("request_id", request_id)
+        try:
+            response = await call_next(request)
+        except Exception as error:
+            log.error("request_failed", **fields, error=type(error).__name__)
+            raise
+        ms = round((perf_counter() - started) * 1000)
+        log.info("request", **fields, status=response.status_code, ms=ms)
+    response.headers["X-Request-ID"] = request_id
+    return response
 
 
 @app.exception_handler(ImportRejected)
@@ -166,6 +197,12 @@ def list_invoices(
     limit: Annotated[int, Query(ge=1, le=200)] = 50,
 ) -> dict[str, Any]:
     return review.list_invoices(request.app.state.engine, user.tenant_id, status, cursor, limit)
+
+
+# Before /invoices/{invoice_id}, which would otherwise take "counts" as an id.
+@app.get("/invoices/counts")
+def count_invoices(request: Request, user: Reviewer) -> dict[str, int]:
+    return review.count_by_status(request.app.state.engine, user.tenant_id)
 
 
 @app.get("/invoices/{invoice_id}")
