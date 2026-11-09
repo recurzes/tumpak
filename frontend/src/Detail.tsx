@@ -1,9 +1,32 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
-import { api, API_URL, ApiError, postJson, type AuditRow, type InvoiceDetail, type Status } from "./api";
+import { api, ApiError, fetchBlob, postJson, type AuditRow, type InvoiceDetail, type Status } from "./api";
 import { compareLines, peso, reasonSentences, STATUS_LABEL } from "./format";
 import { ErrorBanner, ReasonBadges, Skeleton, StatusTag } from "./ui";
+
+function PdfButton({ id }: { id: number }) {
+  const [error, setError] = useState<Error | null>(null);
+  const open = async () => {
+    // Opened before the fetch, while it still counts as the click, so popup blockers allow it.
+    const tab = window.open("", "_blank");
+    try {
+      const blob = await fetchBlob(`/invoices/${id}/document`);
+      if (tab) tab.location.href = URL.createObjectURL(blob);
+    } catch (e) {
+      tab?.close();
+      setError(e as Error);
+    }
+  };
+  return (
+    <>
+      <button type="button" onClick={open}>
+        Open original PDF
+      </button>
+      {error && <ErrorBanner error={error} />}
+    </>
+  );
+}
 
 export function DetailPage() {
   const id = useParams().id!;
@@ -28,9 +51,7 @@ export function DetailPage() {
           {inv.vendor_name ?? "Unknown vendor"} · {inv.invoice_number ?? `Invoice #${inv.id}`}
         </h1>
         <StatusTag status={inv.status} />
-        <a href={`${API_URL}/invoices/${inv.id}/document`} target="_blank" rel="noreferrer">
-          Open original PDF
-        </a>
+        <PdfButton id={inv.id} />
       </header>
       <ReasonBadges sentences={reasonSentences(inv.reason_codes, inv)} />
 
