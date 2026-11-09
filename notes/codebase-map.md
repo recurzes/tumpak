@@ -12,13 +12,14 @@ Tumpak is a three-way-match accounts payable tool for a Philippine distributor. 
 
 - **Purpose:** the whole backend: API, worker jobs, matching engine, database models.
 - **Contents:**
-  - `main.py` - FastAPI app: `/healthz`, `/auth/login`, `/me`, `/invoices/upload`, `/ingest/email`, `/admin/imports/purchase-orders`, `/admin/imports/receipts`, `/admin/api-keys`, and the review API (`GET /invoices`, `GET /invoices/{id}`, `/{id}/document`, `/{id}/audit`, `POST /{id}/approve`, `/{id}/reject`, `GET /exports/approved.csv`, `/exports/audit.csv`). Each route takes a `Reviewer`, `Admin` or `ApiKeyTenant` parameter and passes its `tenant_id` on; `_ingest`, the PDF check and dedupe shared by upload and email
+  - `main.py` - FastAPI app: `/healthz`, `/auth/login`, `/me`, `/invoices/upload`, `/ingest/email`, `/admin/imports/purchase-orders`, `/admin/imports/receipts`, `/admin/api-keys`, and the review API (`GET /invoices`, `/invoices/counts`, `GET /invoices/{id}`, `/{id}/document`, `/{id}/audit`, `POST /{id}/approve`, `/{id}/reject`, `GET /exports/approved.csv`, `/exports/audit.csv`). Each route takes a `Reviewer`, `Admin` or `ApiKeyTenant` parameter and passes its `tenant_id` on; `_ingest`, the PDF check and dedupe shared by upload and email; `request_log` middleware (one JSON line per request, `X-Request-ID`)
   - `auth.py` - argon2 passwords, `login()`, JWTs, `require_reviewer` / `require_admin` (the `Reviewer` / `Admin` types), API keys (`create_api_key`, `require_api_key`)
   - `worker.py` - ARQ worker: `extract_invoice` (extract then match), `rematch_invoice`, and the `sweep_invoices` cron every 5 minutes
+  - `observability.py` - `setup()`: structlog JSON logs, and Sentry when `SENTRY_DSN` is set; `scrub()` and `SENTRY_OPTIONS` keep invoice data out of Sentry
   - `domain.py` - plain Pydantic types and enums: invoice, PO, receipt, `ReasonCode`, `InvoiceStatus`, `Tolerances`, `MatchResult`, `MatchDetail`
   - `matching.py` - the pure three-way match
   - `match_job.py` - runs the match against the database and records the decision
-  - `review.py` - the review API's logic: queue with keyset pages, one invoice in full, the original PDF, approve/reject, audit trail, streamed CSV exports
+  - `review.py` - the review API's logic: queue with keyset pages, `count_by_status`, one invoice in full, the original PDF, approve/reject, audit trail, streamed CSV exports
   - `imports.py` - CSV imports for POs and receipts, plus the shared `upsert` helper
   - `sweeper.py` - re-queues stuck invoices and flags long waits for a receipt
   - `ingest.py` - stores an uploaded or emailed PDF and creates a `queued` invoice in the caller's tenant, deduped by file hash within it; `DEMO_TENANT_NAME`
@@ -93,6 +94,9 @@ Tumpak is a three-way-match accounts payable tool for a Philippine distributor. 
   - If `run_match` keeps failing after extraction, the invoice stays `extracted`; the sweeper doesn't look at that status.
   - Human decisions record `decided_by_user_id` and the user's email as audit actor; rows from before stage 10 say `reviewer`.
   - Review responses are pre-dumped with Pydantic's JSON mode so decimals stay strings; FastAPI's own encoder would turn them into floats.
+  - Logs and Sentry get ids, statuses and error types only: never amounts, vendor names or exception messages (a database error can quote the row). `tests/test_observability.py` checks this.
+  - Sentry still sends the source lines around each stack frame, so client data must never sit in code.
+  - `/invoices/counts` must stay declared before `/invoices/{invoice_id}`, or "counts" is read as an id (422).
 
 ### `frontend/`
 
@@ -101,7 +105,7 @@ Tumpak is a three-way-match accounts payable tool for a Philippine distributor. 
   - `src/main.tsx` - query client, routes (`/login`, `/` queue, `/invoices/:id` detail), layout with the `/healthz` indicator, the user and Log out; no token sends you to `/login`
   - `src/Login.tsx` - the login form; stores the token and clears the query cache
   - `src/api.ts` - `api()` / `request()` / `postJson()` / `fetchBlob()` fetch helpers, all through `authFetch` (adds the token; any 401 clears it and goes to `/login`); `getToken` / `setToken` (localStorage); `ApiError` (message + HTTP status), response types; base URL from `VITE_API_URL` (default `/api`)
-  - `src/Queue.tsx` - tabs, table, Load more, `UploadButton`, `ExportPanel`
+  - `src/Queue.tsx` - tabs, table, Load more, `FailedCount` (red link to the Failed tab, from `/invoices/counts`), `UploadButton`, `ExportPanel`
   - `src/Detail.tsx` - header, two columns, `LineComparison`, `DecisionPanel` (approve/reject, 409 handling), `AuditPanel`
   - `src/format.ts` - status labels, `reasonSentences`, `compareLines`, peso formatting; tested in `format.test.ts`
   - `src/ui.tsx` - `ErrorBanner`, `ReasonBadges`, `StatusTag`, `Skeleton`
@@ -159,6 +163,7 @@ Tumpak is a three-way-match accounts payable tool for a Philippine distributor. 
   - `match_report.py` - runs the pure matcher over the fake data and prints caught vs planted
   - `render_samples.py` - renders 30 sample invoice PDFs (every 3rd a fake scan) to `data/sample_invoices/`
   - `accuracy_report.py` - runs an extractor over the sample PDFs and scores each field
+  - `sentry_check.py` - sends one deliberate, scrubbed error to Sentry (needs `SENTRY_DSN`)
 - **Depends on:** `app/`.
 - **Used by:** `make seed`, tests, manual runs (`uv run python -m scripts.<name>`).
 - **Add a feature here by:** add a module with a `main()`, run it as `python -m scripts.<name>`.
@@ -167,14 +172,14 @@ Tumpak is a three-way-match accounts payable tool for a Philippine distributor. 
 ### `backend/tests/`
 
 - **Purpose:** pytest suite. Each DB test gets a freshly migrated `tumpak_test` database.
-- **Contents:** one `test_<module>.py` per app module; `test_auth.py` holds the role table for every route and the cross-tenant tests; `conftest.py` (database fixtures, a test `JWT_SECRET` for every test), `factories.py` (`make_tenant`, `demo_tenant`, `make_user`, `auth_header`, `make_vendor`, `make_invoice`, `make_pdf`), `fixtures/pdfs/`.
+- **Contents:** one `test_<module>.py` per app module; `test_failure_drills.py` holds the stage 11 drills (kill, duplicate email, LLM timeout, concurrent approve); `test_auth.py` holds the role table for every route and the cross-tenant tests; `conftest.py` (database fixtures, a test `JWT_SECRET` for every test), `factories.py` (`make_tenant`, `demo_tenant`, `make_user`, `auth_header`, `make_vendor`, `make_invoice`, `make_pdf`), `fixtures/pdfs/`.
 - **Gotchas:** on some Windows machines `localhost` stalls on IPv6; set `DATABASE_URL=postgresql://tumpak:tumpak@127.0.0.1:5432/tumpak` if DB tests hang (and `REDIS_URL=redis://127.0.0.1:6379/0` if the API times out on startup).
 
 ## Root files
 
 - `Makefile` - `up`, `down`, `migrate`, `seed`
 - `docker-compose.dev.yml` - Postgres, Redis (both bound to 127.0.0.1), the worker, and n8n on 127.0.0.1:5678 behind the opt-in `email` profile
-- `.env.example` - copy to `.env`; database, Redis, extractor, LLM API key and `JWT_SECRET` settings
+- `.env.example` - copy to `.env`; database, Redis, extractor, LLM API key, `JWT_SECRET` and `SENTRY_DSN` settings
 - `backend/pyproject.toml`, `backend/uv.lock` - dependencies (uv)
 - `frontend/package.json`, `frontend/package-lock.json` - frontend dependencies and scripts (`dev`, `build`, `test`)
 - `frontend/.env.example` - `VITE_API_URL`
@@ -191,6 +196,7 @@ Tumpak is a three-way-match accounts payable tool for a Philippine distributor. 
 - `data/sample_invoices/` - 30 rendered sample PDFs, each with an `INV-xxxx.json` truth file beside it
 - `docs/csv-formats.md` - PO and receipt CSV columns, for whoever prepares the files
 - `docs/spike-ocr.md` - OCR spike findings
+- `docs/failure-drills.md` - what each stage 11 drill broke and what happened
 - `notes/` - specs, roadmap, per-branch backend specs, this map, the unspecced-additions log
 - `n8n/` - `email-intake.json` (IMAP test inbox → one item per PDF attachment → `POST /ingest/email`, no credentials in it) and a README with setup steps; mounted read-only at `/workflows` in the n8n container
 
@@ -204,6 +210,7 @@ Tumpak is a three-way-match accounts payable tool for a Philippine distributor. 
 - Review: `main` endpoints → `review.*` (sync, FastAPI runs them in a thread) → `match_job._load_po` for the detail's PO and receipts; `review.decide` → `status.transition` + `audit.write_audit`.
 - Cron: `sweep_invoices` every 5 minutes → `sweeper.sweep` → queue `extract_invoice` for re-queued invoices.
 - Every status change → `status.transition` → `audit.write_audit`.
+- Logs: `main` and `worker` call `observability.setup` at import; both log through `structlog` to stdout as JSON.
 - Review screen: browser → Vite dev proxy `/api` (with the bearer token) → `main` review, upload and export endpoints; queries refetch after a decision or upload.
 
 ## Where to add things
@@ -219,8 +226,9 @@ Tumpak is a three-way-match accounts payable tool for a Philippine distributor. 
 - New CSV import? `imports.py`, reusing `_parse` and `upsert`; document it in `docs/csv-formats.md`.
 - New LLM provider? `llm_extractor.py` and `extraction.get_extractor`.
 - New screen or panel? `frontend/src/`, a route in `main.tsx`, the call in `api.ts`.
+- New log line? `structlog.get_logger()` with ids, statuses and error types as fields, never invoice content.
 - New reason code? Also add its sentence to `GENERIC` (and `fromDetail` if it has details) in `frontend/src/format.ts`.
 
 ---
 
-Last verified: 2026-11-09T12:27:14+08:00 at `2c9c0b0` plus the uncommitted stage 10 batch on `feat/stage-10-auth`.
+Last verified: 2026-11-09T12:46:51+08:00 at `695d5e7` plus the uncommitted stage 11 batch on `feat/stage-11-hardening`.
