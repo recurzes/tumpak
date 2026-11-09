@@ -110,6 +110,7 @@ a:focus-visible {
 }
 
 .toolbar,
+.heading,
 .upload,
 .detail-head,
 .actions {
@@ -124,6 +125,14 @@ a:focus-visible {
 }
 .detail-head {
   margin: 8px 0;
+}
+.failed-count {
+  background: var(--error-border);
+  color: #fff;
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-weight: 600;
+  text-decoration: none;
 }
 
 .exports {
