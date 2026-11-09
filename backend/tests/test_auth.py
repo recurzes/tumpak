@@ -31,6 +31,7 @@ REVIEWER = {
     ("GET", "/me"),
     ("POST", "/invoices/upload"),
     ("GET", "/invoices"),
+    ("GET", "/invoices/counts"),
     ("GET", "/invoices/1"),
     ("GET", "/invoices/1/document"),
     ("GET", "/invoices/1/audit"),
@@ -211,6 +212,7 @@ def test_another_tenant_cannot_see_or_decide_an_invoice(engine, client, users, t
     )
     assert (approve.status_code, reject.status_code) == (404, 404)
     assert client.get("/invoices", headers=other).json()["items"] == []
+    assert client.get("/invoices/counts", headers=other).json() == {}
     today = datetime.now(MANILA).date()
     for name in ("approved", "audit"):
         params = {"from": today, "to": today}

@@ -1,10 +1,10 @@
 """ARQ worker. Run with `uv run arq app.worker.WorkerSettings`."""
 
 import asyncio
-import logging
 from datetime import UTC, datetime
 from typing import Any
 
+import structlog
 from arq import Retry, cron
 from arq.connections import RedisSettings
 from sqlalchemy import create_engine
@@ -14,11 +14,13 @@ from app.domain import InvoiceStatus
 from app.extraction import get_extractor
 from app.extraction_job import mark_failed, run_extraction
 from app.match_job import run_match
+from app.observability import setup
 from app.storage import DiskStorage
 from app.sweeper import sweep
 
-# Under arq's logger, because the arq command only sets up output for that one.
-logger = logging.getLogger("arq.tumpak")
+# At import, before arq builds the worker, so Sentry can hook into its jobs.
+setup(Settings())
+log = structlog.get_logger()
 
 # The first attempt plus 3 retries, waiting 5, 10 and 20 seconds.
 MAX_TRIES = 4
@@ -49,21 +51,26 @@ async def extract_invoice(ctx: dict[str, Any], invoice_id: int) -> None:
         # The type only: a message could quote the invoice.
         reason = type(error).__name__
         if ctx["job_try"] < MAX_TRIES:
-            logger.warning("invoice %s attempt %s failed: %s", invoice_id, ctx["job_try"], reason)
+            log.warning(
+                "extraction_attempt_failed",
+                invoice_id=invoice_id,
+                attempt=ctx["job_try"],
+                error=reason,
+            )
             raise Retry(defer=BACKOFF_SECONDS * 2 ** (ctx["job_try"] - 1)) from error
         status = await asyncio.to_thread(mark_failed, ctx["engine"], invoice_id, reason)
-    logger.info("invoice %s is %s", invoice_id, status)
+    log.info("invoice_status", invoice_id=invoice_id, status=status)
 
 
 async def rematch_invoice(ctx: dict[str, Any], invoice_id: int) -> None:
     status = await asyncio.to_thread(run_match, ctx["engine"], invoice_id)
-    logger.info("invoice %s is %s after re-match", invoice_id, status)
+    log.info("invoice_rematched", invoice_id=invoice_id, status=status)
 
 
 async def sweep_invoices(ctx: dict[str, Any]) -> None:
     requeued = await asyncio.to_thread(sweep, ctx["engine"], datetime.now(UTC))
     for invoice_id in requeued:
-        logger.warning("invoice %s was stuck in processing; re-queued", invoice_id)
+        log.warning("invoice_requeued", invoice_id=invoice_id, reason="stuck_in_processing")
         await ctx["redis"].enqueue_job("extract_invoice", invoice_id)
 
 

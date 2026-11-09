@@ -8,7 +8,7 @@ from typing import Any
 
 from fastapi import HTTPException
 from pydantic import TypeAdapter
-from sqlalchemy import Engine, Select, select, tuple_, update
+from sqlalchemy import Engine, Select, func, select, tuple_, update
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.orm import Session
 
@@ -123,6 +123,17 @@ def list_invoices(
             },
             mode="json",
         )
+
+
+def count_by_status(engine: Engine, tenant_id: int) -> dict[str, int]:
+    """Invoices per status; a status with none is left out."""
+    with Session(engine) as session:
+        rows = session.execute(
+            select(Invoice.status, func.count())
+            .where(Invoice.tenant_id == tenant_id)
+            .group_by(Invoice.status)
+        )
+        return dict(rows.all())
 
 
 def invoice_detail(engine: Engine, tenant_id: int, invoice_id: int) -> dict[str, Any]:
