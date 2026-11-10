@@ -2,10 +2,13 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Literal
 
-from pydantic_settings import BaseSettings
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
+    # An empty variable means unset, so compose can pass `${VAR:-}` for optional settings.
+    model_config = SettingsConfigDict(env_ignore_empty=True)
+
     database_url: str = "postgresql://tumpak:tumpak@localhost:5432/tumpak"
     redis_url: str = "redis://localhost:6379/0"
     # Relative to where the API and worker start, which is `backend/` for both.
