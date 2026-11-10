@@ -10,3 +10,6 @@ ENV UV_PROJECT_ENVIRONMENT=/opt/venv UV_LINK_MODE=copy
 WORKDIR /app
 COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev
+
+# Production runs the code baked in; the dev worker mounts backend/ over it instead.
+COPY . .

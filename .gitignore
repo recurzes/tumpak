@@ -8,3 +8,5 @@ __pycache__/
 backend/storage/
 node_modules/
 frontend/dist/
+.env.prod
+backups/
