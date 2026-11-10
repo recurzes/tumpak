@@ -239,6 +239,17 @@ Write the one-page proposal she asked for. Checklist:
 
 Newest first. Branch 25 asks for this section, which didn't exist before.
 
+### Metrics (stage 12)
+
+- **Cost tracking (66):** new `llm_calls` table, one row per call the provider answered: model, input and output tokens, `cost_usd`. Written in its own transaction right after the call, so retries, duplicates and answers that stop early (refusal, max tokens) all count. Calls that fail with no answer (timeouts, 5xx) aren't recorded, since the SDK gives no usage for them. Cost uses `LLM_INPUT_USD_PER_MTOK` / `LLM_OUTPUT_USD_PER_MTOK` at call time; unset means NULL. The fake extractor records a $0 row.
+- **Definitions (gap in 67):** in the `invoice_metrics` view, migration 0008.
+  - Denominator: every invoice except duplicates. Failed and in-progress invoices count, so leaving them out can't flatter a rate.
+  - Straight-through: approved by the system, no person deciding.
+  - Exception rate: reached the exception queue at any point (from the audit trail), including those later approved or rejected.
+  - Cost per invoice: all LLM spend, retries and duplicates included, over the denominator. LLM spend only, not reviewer time.
+  - "Receipt" means the invoice reaching us (`source_documents.received_at`), not the goods receipt: that's the part this system controls. Measured to the approval, system or human.
+- **Report (68):** `make metrics` prints the view beside `backend/metrics_before.toml`, labelled as the client's estimates. The "before" cost is IOFM's industry figure, not the client's, and covers staff time while the "after" is LLM spend only; the report says both.
+
 ### Hardening (stage 11)
 
 - **Failure drills (60 to 63):** automated in `backend/tests/test_failure_drills.py`, results in `docs/failure-drills.md`. The worker kill is simulated in-process: the job dies where a kill would leave it, with `processing` committed and nothing else.

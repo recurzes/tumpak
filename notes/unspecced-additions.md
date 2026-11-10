@@ -2,6 +2,23 @@
 
 Newest first.
 
+### `LLM_INPUT_USD_PER_MTOK` / `LLM_OUTPUT_USD_PER_MTOK` settings
+
+- **Timestamp:** 2026-11-09T17:05:09+08:00
+- **Commit:** not committed yet (user commits this batch manually; fill in the hash afterwards)
+- **Branch:** `feat/stage-12-metrics`
+- **PR / Issue:** none
+- **Requested by:** required by `feat/llm-cost-tracking` (66), which asks for an estimated cost but names no price source
+- **Related milestone:** Stage 12 (roadmap Phase K)
+- **Why it's not in the spec:** A cost needs a price per token, and prices change and differ by model, so they're config rather than code.
+- **What changed:**
+  - `backend/app/config.py` - two optional `Decimal` settings
+  - `backend/app/extraction.py` - `get_extractor` passes them to the real extractors
+  - `.env.example` - documented, commented out
+- **DB / env / dependency changes:** two new optional env vars
+- **Status:** active
+- **Notes:** Unset means tokens are recorded but `cost_usd` is NULL and the report shows n/a. An empty value is a startup error, so keep them commented out until set. The price applies to whatever model answered, so a server-side fallback to another model is priced at the configured model's rate.
+
 ### `GET /invoices/counts`
 
 - **Timestamp:** 2026-11-09T12:46:51+08:00

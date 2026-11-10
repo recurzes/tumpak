@@ -1,5 +1,6 @@
 import json
 import logging
+from decimal import Decimal
 
 import anthropic
 import httpx2
@@ -40,6 +41,7 @@ def openai_body(text=FAKE_DRAFT, finish_reason="stop"):
                 "message": {"role": "assistant", "content": text},
             }
         ],
+        "usage": {"prompt_tokens": 1, "completion_tokens": 1, "total_tokens": 2},
     }
 
 
@@ -61,7 +63,7 @@ PROVIDERS = [(make_anthropic, anthropic_body), (make_openai, openai_body)]
 def test_returns_a_draft_that_passes_validation(make, body):
     extractor = make(lambda request: httpx2.Response(200, json=body()))
 
-    assert validate_extraction(extractor.extract(SECRET_TEXT)).invoice is not None
+    assert validate_extraction(extractor.extract(SECRET_TEXT).text).invoice is not None
 
 
 @pytest.mark.parametrize(("make", "body"), PROVIDERS)
@@ -126,7 +128,7 @@ def test_second_attempt_can_succeed(make, body):
 
     extractor = make(lambda request: responses.pop(0))
 
-    assert extractor.extract(SECRET_TEXT) == FAKE_DRAFT
+    assert extractor.extract(SECRET_TEXT).text == FAKE_DRAFT
 
 
 @pytest.mark.parametrize(
@@ -141,8 +143,33 @@ def test_second_attempt_can_succeed(make, body):
 def test_unfinished_answer_is_an_error_rather_than_a_draft(make, response_body):
     extractor = make(lambda request: httpx2.Response(200, json=response_body))
 
-    with pytest.raises(ExtractionError):
+    with pytest.raises(ExtractionError) as failure:
         extractor.extract(SECRET_TEXT)
+
+    # The provider still billed for the answer, so the error carries what it cost.
+    assert failure.value.usage.output_tokens == 1
+
+
+@pytest.mark.parametrize(
+    ("make", "body", "tokens"),
+    [
+        (make_anthropic, anthropic_body, {"input_tokens": 3_000, "output_tokens": 2_000}),
+        (
+            make_openai,
+            openai_body,
+            {"prompt_tokens": 3_000, "completion_tokens": 2_000, "total_tokens": 5_000},
+        ),
+    ],
+)
+def test_usage_is_read_from_the_response_and_priced(make, body, tokens):
+    response = {**body(), "usage": tokens}
+    extractor = make(lambda request: httpx2.Response(200, json=response))
+    extractor.prices = (Decimal(5), Decimal(25))
+
+    used = extractor.extract(SECRET_TEXT).usage
+
+    assert (used.model, used.input_tokens, used.output_tokens) == (response["model"], 3_000, 2_000)
+    assert used.cost_usd == Decimal("0.065")
 
 
 @pytest.mark.parametrize(("make", "body"), PROVIDERS)

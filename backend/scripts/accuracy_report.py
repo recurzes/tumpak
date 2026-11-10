@@ -67,7 +67,7 @@ def read_invoice(extractor: Extractor, pdf: Path) -> Invoice | None:
         draft = extractor.extract(read_pdf_text(pdf))
     except ExtractionError:
         return None
-    return validate_extraction(draft).invoice
+    return validate_extraction(draft.text).invoice
 
 
 def build_report(extractor: Extractor, samples_dir: Path = SAMPLES_DIR) -> AccuracyReport:

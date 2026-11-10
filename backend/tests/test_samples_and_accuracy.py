@@ -4,7 +4,8 @@ from decimal import Decimal
 import pymupdf
 import pytest
 
-from app.domain import Invoice
+from app.domain import Draft, Invoice
+from app.extraction import FAKE_USAGE
 from app.llm_extractor import ExtractionError
 from scripts import accuracy_report
 from scripts.accuracy_report import (
@@ -66,11 +67,11 @@ class TruthExtractor:
     def __init__(self, misread: str | None = None) -> None:
         self.misread = misread
 
-    def extract(self, text: str) -> str:
+    def extract(self, text: str) -> Draft:
         truth = truth_of(SAMPLES_DIR / f"{text}.pdf")
         if text == self.misread:
             truth.vendor_name = "Someone Else"
-        return truth.model_dump_json()
+        return Draft(text=truth.model_dump_json(), usage=FAKE_USAGE)
 
 
 @pytest.fixture

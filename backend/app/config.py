@@ -1,3 +1,4 @@
+from decimal import Decimal
 from pathlib import Path
 from typing import Literal
 
@@ -14,6 +15,10 @@ class Settings(BaseSettings):
     anthropic_model: str = "claude-opus-5-5"
     openai_api_key: str | None = None
     openai_model: str | None = None
+    # USD per million tokens for the configured model, used to estimate each call's cost.
+    # Unset means tokens are still recorded but the cost is left empty.
+    llm_input_usd_per_mtok: Decimal | None = None
+    llm_output_usd_per_mtok: Decimal | None = None
     # Signs login tokens. Unset means nobody can log in.
     jwt_secret: str | None = None
     # One workday; there are no refresh tokens.

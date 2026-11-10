@@ -44,6 +44,22 @@ class DecisionAction(StrEnum):
     REJECT = "reject"
 
 
+class LlmUsage(BaseModel):
+    """What one LLM call used. `cost_usd` is None when no prices are configured."""
+
+    model: str
+    input_tokens: int
+    output_tokens: int
+    cost_usd: Decimal | None
+
+
+class Draft(BaseModel):
+    """An extractor's answer: JSON text not validated yet, and what it cost."""
+
+    text: str
+    usage: LlmUsage
+
+
 class Tolerances(BaseModel):
     price: Decimal = Decimal("0.02")
     total: Decimal = Decimal("0.01")
