@@ -4,7 +4,7 @@ Read this before opening code. Fix it in the same change when it's wrong.
 
 ## Project in one paragraph
 
-Tumpak is a three-way-match accounts payable tool for a Philippine distributor. Supplier invoices (PDFs) come in, get read into fields, and are matched against purchase orders and goods receipts. Clean ones are approved by plain code, and the rest go to a reviewer with reason codes. Stack: Python 3.13, FastAPI, SQLAlchemy 2 + Alembic on Postgres 17, ARQ workers on Redis, pymupdf + Tesseract for text, an LLM (Anthropic or OpenAI, `fake` by default) for field extraction; a React review screen in `frontend/` (Vite, TypeScript, TanStack Query, React Router). Run it with `make up` (Postgres, Redis, worker), `make seed`, create a login with `cd backend && uv run python -m scripts.create_user you@example.com --role admin`, then start the API with `JWT_SECRET` set: `cd backend && uv run uvicorn app.main:app --reload` (the `fastapi` CLI isn't installed). Review screen: `cd frontend && npm install && npm run dev`, then open http://localhost:5173. Email intake: `docker compose -f docker-compose.dev.yml --profile email up -d n8n`, see `n8n/README.md`. Tests: `cd backend && uv run pytest` (needs Postgres up; OCR tests need `tesseract` on the PATH) and `cd frontend && npm test`.
+Tumpak is a three-way-match accounts payable tool for a Philippine distributor. Supplier invoices (PDFs) come in, get read into fields, and are matched against purchase orders and goods receipts. Clean ones are approved by plain code, and the rest go to a reviewer with reason codes. Stack: Python 3.13, FastAPI, SQLAlchemy 2 + Alembic on Postgres 17, ARQ workers on Redis, pymupdf + Tesseract for text, an LLM (Anthropic or OpenAI, `fake` by default) for field extraction; a React review screen in `frontend/` (Vite, TypeScript, TanStack Query, React Router). Run it with `make up` (Postgres, Redis, worker), `make seed`, create a login with `cd backend && uv run python -m scripts.create_user you@example.com --role admin`, then start the API with `JWT_SECRET` set: `cd backend && uv run uvicorn app.main:app --reload` (the `fastapi` CLI isn't installed). Review screen: `cd frontend && npm install && npm run dev`, then open http://localhost:5173. Email intake: `docker compose -f docker-compose.dev.yml --profile email up -d n8n`, see `n8n/README.md`. Tests: `cd backend && uv run pytest` (needs Postgres up; OCR tests need `tesseract` on the PATH) and `cd frontend && npm test`. Production: `docker-compose.prod.yml` (`docs/deploy.md`), deployed with Dokploy behind a cloudflared tunnel; backups in `docs/backups.md`.
 
 ## Domain folders
 
@@ -33,7 +33,7 @@ Tumpak is a three-way-match accounts payable tool for a Philippine distributor. 
   - `status.py` - `ALLOWED_TRANSITIONS` and `transition()`
   - `audit.py` - `write_audit()`
   - `models.py` - SQLAlchemy tables
-  - `config.py` - `Settings` from env vars
+  - `config.py` - `Settings` from env vars; an empty variable counts as unset
 - **Core functions:**
   - `current_user()` / `require_reviewer()` / `require_admin()` in `auth.py`
     - **What it does:** reads the bearer JWT (user id, email, role, `tenant_id`), 401 if missing, expired or forged, 403 if the role is wrong. Admins pass reviewer checks.
@@ -167,6 +167,8 @@ Tumpak is a three-way-match accounts payable tool for a Philippine distributor. 
   - `render_samples.py` - renders 30 sample invoice PDFs (every 3rd a fake scan) to `data/sample_invoices/`
   - `accuracy_report.py` - runs an extractor over the sample PDFs and scores each field
   - `sentry_check.py` - sends one deliberate, scrubbed error to Sentry (needs `SENTRY_DSN`)
+  - `add_vendors.py` - adds vendors to a tenant by name (`--tenant`); the only way outside `seed`
+  - `e2e_batch.py` - branch 72: imports the fake POs and receipts, renders and uploads all 50 PDFs to a live site, waits, and checks each invoice ended as planted (`check()`, tested in `test_e2e_batch.py`). Needs a real extractor and an admin in a tenant kept for it
   - `metrics_report.py` - `make metrics`: reads `invoice_metrics` for one tenant (`--tenant`, default the demo tenant) and prints it beside the "before" estimates in `backend/metrics_before.toml`
 - **Depends on:** `app/`.
 - **Used by:** `make seed`, tests, manual runs (`uv run python -m scripts.<name>`).
@@ -188,7 +190,11 @@ Tumpak is a three-way-match accounts payable tool for a Philippine distributor. 
 - `backend/pyproject.toml`, `backend/uv.lock` - dependencies (uv)
 - `frontend/package.json`, `frontend/package-lock.json` - frontend dependencies and scripts (`dev`, `build`, `test`)
 - `frontend/.env.example` - `VITE_API_URL`
-- `backend/Dockerfile` - worker image (includes Tesseract)
+- `backend/Dockerfile` - API, worker and migrate image (includes Tesseract, code copied in; the dev worker mounts `backend/` over it)
+- `backend/.dockerignore`, `frontend/.dockerignore` - keep `.venv`, `storage`, tests, `node_modules` out of images
+- `docker-compose.prod.yml` - production: Postgres, Redis, one-shot `migrate` (alembic, every deploy), API, worker, `web`, and n8n behind `COMPOSE_PROFILES=email`. Health checks on all; only `web` is published, on `127.0.0.1:${WEB_PORT}`. Volumes `postgres_data`, `pdfs` (`/app/storage`), `redis_data`, `n8n_data`
+- `.env.prod.example` - every production variable; `POSTGRES_PASSWORD` and `JWT_SECRET` are required
+- `frontend/Dockerfile`, `frontend/nginx.conf` - builds the screen and serves it with nginx; `/api/` and `/healthz` proxy to `api:8000`, re-resolved every 10s so a recreated API container is found
 - `backend/alembic.ini` - Alembic config
 - `ruff.toml`, `.pre-commit-config.yaml`, `.editorconfig` - lint and format
 - `.github/workflows/ci.yml` - installs Tesseract, then ruff check, ruff format check, pytest
@@ -202,6 +208,12 @@ Tumpak is a three-way-match accounts payable tool for a Philippine distributor. 
 - `docs/csv-formats.md` - PO and receipt CSV columns, for whoever prepares the files
 - `docs/spike-ocr.md` - OCR spike findings
 - `docs/failure-drills.md` - what each stage 11 drill broke and what happened
+- `docs/deploy.md` - local prod run, Dokploy, cloudflared, first login, the live 50-invoice check, n8n in production
+- `docs/backups.md` - nightly backup, restore test, full restore
+- `docs/demo-script.md` - the 3-minute demo, cost-figure warning, rehearsal log
+- `deploy/backup.sh` - `pg_dump`, row counts and a tarball of the PDFs into `backups/<stamp>/`, then `rclone copy` to `$RCLONE_REMOTE`; keeps 7 days. Run from the repo root on the VM by cron
+- `deploy/restore-test.sh` - restores a backup into `tumpak_restore_test`, checks each table has at least the counted rows and every uploaded PDF is in the tarball, drops it
+- `deploy/count-rows.sql` - `table|rows` for every table, shared by both scripts
 - `notes/` - specs, roadmap, per-branch backend specs, this map, the unspecced-additions log
 - `n8n/` - `email-intake.json` (IMAP test inbox → one item per PDF attachment → `POST /ingest/email`, no credentials in it) and a README with setup steps; mounted read-only at `/workflows` in the n8n container
 
@@ -233,9 +245,11 @@ Tumpak is a three-way-match accounts payable tool for a Philippine distributor. 
 - New LLM provider? `llm_extractor.py` and `extraction.get_extractor`.
 - New screen or panel? `frontend/src/`, a route in `main.tsx`, the call in `api.ts`.
 - New log line? `structlog.get_logger()` with ids, statuses and error types as fields, never invoice content.
+- New production service or env var? `docker-compose.prod.yml` (the `x-backend` env block for API/worker settings) and `.env.prod.example`.
+- New table holding client data? Nothing to do for backups: `pg_dump` and the row counts cover every table.
 - New headline number? A new migration that replaces the `invoice_metrics` view, a row in `METRICS` in `scripts/metrics_report.py`, and its "before" in `metrics_before.toml`.
 - New reason code? Also add its sentence to `GENERIC` (and `fromDetail` if it has details) in `frontend/src/format.ts`.
 
 ---
 
-Last verified: 2026-11-09T17:05:09+08:00 at `86c7158` plus the uncommitted stage 12 batch on `feat/stage-12-metrics`.
+Last verified: 2026-11-10T17:47:19+08:00 at `271d705` plus the uncommitted stage 13 batch on `chore/stage-13-ship`.

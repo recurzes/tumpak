@@ -1,0 +1,122 @@
+# Production stack. Locally: docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build --wait
+# Every variable is listed in .env.prod.example. Only the web port is published, on 127.0.0.1,
+# for the cloudflared tunnel to reach.
+
+x-backend: &backend
+  build: ./backend
+  image: tumpak-backend
+  restart: unless-stopped
+  environment:
+    DATABASE_URL: postgresql://${POSTGRES_USER:-tumpak}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-tumpak}
+    REDIS_URL: redis://redis:6379/0
+    EXTRACTOR: ${EXTRACTOR:-fake}
+    ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-}
+    OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+    OPENAI_MODEL: ${OPENAI_MODEL:-}
+    LLM_INPUT_USD_PER_MTOK: ${LLM_INPUT_USD_PER_MTOK:-}
+    LLM_OUTPUT_USD_PER_MTOK: ${LLM_OUTPUT_USD_PER_MTOK:-}
+    JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET}
+    SENTRY_DSN: ${SENTRY_DSN:-}
+  volumes:
+    # The uploaded PDFs: the source documents behind the audit trail (docs/backups.md).
+    - pdfs:/app/storage
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-tumpak}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-tumpak}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    # Keeps queued jobs across a restart; the sweeper re-queues anything lost anyway.
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Runs on every deploy; the API and worker don't start until it succeeds.
+  migrate:
+    <<: *backend
+    restart: "no"
+    command: uv run --frozen --no-dev alembic upgrade head
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    <<: *backend
+    command: uv run --frozen --no-dev uvicorn app.main:app --host 0.0.0.0 --port 8000
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz')"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  worker:
+    <<: *backend
+    command: uv run --frozen --no-dev arq app.worker.WorkerSettings
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    healthcheck:
+      # The worker writes a health key to Redis on start and then hourly.
+      test: ["CMD", "uv", "run", "--frozen", "--no-dev", "arq", "--check", "app.worker.WorkerSettings"]
+      interval: 60s
+      timeout: 20s
+      retries: 3
+      start_period: 30s
+
+  web:
+    build: ./frontend
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8080}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  # Email intake. Opt-in: COMPOSE_PROFILES=email. Its UI is on the VM's 127.0.0.1:5678 only; reach it
+  # with an SSH tunnel (docs/deploy.md). The workflow posts to http://api:8000/ingest/email.
+  n8n:
+    image: n8nio/n8n:1.88.0
+    profiles: [email]
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5678:5678"
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - ./n8n:/workflows:ro
+
+volumes:
+  postgres_data:
+  redis_data:
+  pdfs:
+  n8n_data:

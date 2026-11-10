@@ -2,6 +2,54 @@
 
 Newest first.
 
+### `scripts/add_vendors.py`
+
+- **Timestamp:** 2026-11-10T17:47:19+08:00
+- **Commit:** not committed yet (user commits this batch manually; fill in the hash afterwards)
+- **Branch:** `chore/stage-13-ship`
+- **PR / Issue:** none
+- **Requested by:** required by `test/e2e-50-batch` (72): PDFs from unknown vendors become exceptions, and there was no way to add vendors outside `seed`
+- **Related milestone:** Stage 13 (roadmap Phase L)
+- **Why it's not in the spec:** No branch adds vendors to a live tenant; the seed only fills the demo tenant from the fake data.
+- **What changed:**
+  - `backend/scripts/add_vendors.py` - `--tenant NAME` plus vendor names, upserted on `(tenant_id, name)`
+- **DB / env / dependency changes:** none
+- **Status:** active
+- **Notes:** No aliases yet. The tenant must exist (`create_user` makes it). Also how a real client's vendors get in for now.
+
+### Empty env vars count as unset (`env_ignore_empty`)
+
+- **Timestamp:** 2026-11-10T17:47:19+08:00
+- **Commit:** not committed yet (user commits this batch manually; fill in the hash afterwards)
+- **Branch:** `chore/stage-13-ship`
+- **PR / Issue:** none
+- **Requested by:** required by `chore/prod-compose` (69)
+- **Related milestone:** Stage 13 (roadmap Phase L)
+- **Why it's not in the spec:** The prod compose passes every optional setting as `${VAR:-}`, and an empty `LLM_*_USD_PER_MTOK` used to stop startup with a validation error.
+- **What changed:**
+  - `backend/app/config.py` - `model_config = SettingsConfigDict(env_ignore_empty=True)`
+  - `.env.example` - the two price variables are no longer commented out
+- **DB / env / dependency changes:** none
+- **Status:** active
+- **Notes:** An empty `ANTHROPIC_MODEL` now falls back to the default model instead of being `""`.
+
+### n8n in the production compose (opt-in)
+
+- **Timestamp:** 2026-11-10T17:47:19+08:00
+- **Commit:** not committed yet (user commits this batch manually; fill in the hash afterwards)
+- **Branch:** `chore/stage-13-ship`
+- **PR / Issue:** none
+- **Requested by:** user in chat (answering the spec gap in branches 38 and 69)
+- **Related milestone:** Stage 13 (roadmap Phase L)
+- **Why it's not in the spec:** Branch 69 lists API, worker, Postgres, Redis and the frontend only, but the demo (74) needs email working on the live system.
+- **What changed:**
+  - `docker-compose.prod.yml` - `n8n` service behind the `email` profile, on the VM's 127.0.0.1:5678 only
+  - `.env.prod.example` - `COMPOSE_PROFILES`
+  - `docs/deploy.md` - turning it on, SSH tunnel, workflow URL `http://api:8000/ingest/email`
+- **DB / env / dependency changes:** `COMPOSE_PROFILES=email` turns it on; `n8n_data` volume
+- **Status:** active
+- **Notes:** `n8n/email-intake.json` still points at `host.docker.internal:8000` for dev; the URL is changed in the node after importing on the live system. `n8n_data` holds the IMAP and API key credentials and isn't in the nightly backup.
+
 ### `LLM_INPUT_USD_PER_MTOK` / `LLM_OUTPUT_USD_PER_MTOK` settings
 
 - **Timestamp:** 2026-11-09T17:05:09+08:00
