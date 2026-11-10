@@ -1,0 +1,19 @@
+# The client's "before" numbers for `make metrics`.
+#
+# These are ESTIMATES from the discovery call, not measurements: her monthly volume alone went
+# from 300 to 1,200 to 800 in one answer. Leave `value` out when there is no figure, and the
+# report prints "unknown". Rates are fractions (0.25 is 25%).
+
+[straight_through_rate]
+value = 0.0
+note = "every invoice is typed in and checked by hand"
+
+[exception_rate]
+note = "\"something's wrong a lot\", no figure given"
+
+[avg_cost_usd]
+value = 15.50
+note = "IOFM manual average of $15-16, an industry figure, not the client's"
+
+[avg_hours_to_approval]
+note = "not measured; receiving is encoded 2 days to a week late"

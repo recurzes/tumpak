@@ -211,6 +211,22 @@ class InvoiceLine(Base):
     amount: Mapped[Decimal] = mapped_column(AMOUNT)
 
 
+class LlmCall(Base):
+    """One extraction call the provider answered. Each retry gets a row: it is real spend."""
+
+    __tablename__ = "llm_calls"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    tenant_id: Mapped[int] = mapped_column(ForeignKey("tenants.id"))
+    invoice_id: Mapped[int] = mapped_column(ForeignKey("invoices.id"), index=True)
+    model: Mapped[str] = mapped_column(Text)
+    input_tokens: Mapped[int]
+    output_tokens: Mapped[int]
+    # Priced when the call was made, so later price changes don't rewrite history.
+    cost_usd: Mapped[Decimal | None] = mapped_column(Numeric(12, 6))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 class MatchResult(Base):
     __tablename__ = "match_results"
     __table_args__ = (CheckConstraint(_one_of("outcome", Outcome), name="outcome"),)

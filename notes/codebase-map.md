@@ -23,9 +23,9 @@ Tumpak is a three-way-match accounts payable tool for a Philippine distributor. 
   - `imports.py` - CSV imports for POs and receipts, plus the shared `upsert` helper
   - `sweeper.py` - re-queues stuck invoices and flags long waits for a receipt
   - `ingest.py` - stores an uploaded or emailed PDF and creates a `queued` invoice in the caller's tenant, deduped by file hash within it; `DEMO_TENANT_NAME`
-  - `extraction_job.py` - PDF → text → LLM → validated fields → `extracted`; duplicate and unknown-vendor checks
-  - `extraction.py` - `Extractor` protocol, `FakeExtractor`, `get_extractor`
-  - `llm_extractor.py` - Anthropic and OpenAI extractors with a JSON schema
+  - `extraction_job.py` - PDF → text → LLM → validated fields → `extracted`; duplicate and unknown-vendor checks; `_record_call` writes each LLM call's tokens and cost to `llm_calls`
+  - `extraction.py` - `Extractor` protocol (returns a `Draft`: text plus `LlmUsage`), `FakeExtractor` ($0 usage), `get_extractor` (passes the per-token prices)
+  - `llm_extractor.py` - Anthropic and OpenAI extractors with a JSON schema; `usage()` prices tokens; `ExtractionError.usage` is set when the provider billed for an unusable answer
   - `extraction_validation.py` - parses the LLM draft and cross-checks the sums
   - `pdf_text.py` - text layer first, OCR (Tesseract) when a page has under 100 characters
   - `pii.py` - strips emails and phone numbers before text reaches an LLM
@@ -59,6 +59,7 @@ Tumpak is a three-way-match accounts payable tool for a Philippine distributor. 
     - **What it does:** `queued → processing → extracted` (or `extraction_failed`, `duplicate`, or `exception` for an unknown vendor). The slow LLM call runs outside any transaction.
     - **Feature context:** turns a PDF into invoice fields and lines (branch 30).
     - **Talking point:** "PII is stripped before the text leaves the building, and a misread invoice never reaches the matcher."
+    - **Cost:** every call the provider answers gets an `llm_calls` row in its own transaction before validation, so retries and failures are counted (branch 66).
   - `decide()` in `review.py`
     - **What it does:** one conditional UPDATE (`id`, `version`, status `exception`) bumps the version; no row means 404 or 409. Then the status change, the decision and the audit rows, all in one transaction.
     - **Feature context:** approve and reject (branch 41). Two people clicking at once get one 200 and one 409.
@@ -147,11 +148,13 @@ Tumpak is a three-way-match accounts payable tool for a Philippine distributor. 
   - `versions/0004_decision_audit_tables.py` - match results, decisions, append-only audit log
   - `versions/0005_decision_reason.py` - `decisions.reason` for rejections
   - `versions/0006_api_keys.py` - `api_keys` (tenant, name, key hash)
+  - `versions/0007_llm_calls.py` - `llm_calls` (invoice, model, tokens, `cost_usd`)
+  - `versions/0008_invoice_metrics_view.py` - the `invoice_metrics` view: the four headline numbers per tenant; its docstring holds the definitions
   - `env.py` - reads `DATABASE_URL`, or `config.attributes["database_url"]` in tests
 - **Depends on:** `app/models.py` metadata.
 - **Used by:** `make migrate`, the test `engine` fixture.
 - **Add a feature here by:** change `models.py`, then `uv run alembic revision -m "..."` and write the upgrade and downgrade by hand.
-- **Gotchas:** `test_migrations.py` checks that the models and migrations agree.
+- **Gotchas:** `test_migrations.py` checks that the models and migrations agree. Views aren't models, so `alembic check` doesn't see `invoice_metrics`; change it with a new migration that replaces it.
 
 ### `backend/scripts/`
 
@@ -164,10 +167,11 @@ Tumpak is a three-way-match accounts payable tool for a Philippine distributor. 
   - `render_samples.py` - renders 30 sample invoice PDFs (every 3rd a fake scan) to `data/sample_invoices/`
   - `accuracy_report.py` - runs an extractor over the sample PDFs and scores each field
   - `sentry_check.py` - sends one deliberate, scrubbed error to Sentry (needs `SENTRY_DSN`)
+  - `metrics_report.py` - `make metrics`: reads `invoice_metrics` for one tenant (`--tenant`, default the demo tenant) and prints it beside the "before" estimates in `backend/metrics_before.toml`
 - **Depends on:** `app/`.
 - **Used by:** `make seed`, tests, manual runs (`uv run python -m scripts.<name>`).
 - **Add a feature here by:** add a module with a `main()`, run it as `python -m scripts.<name>`.
-- **Gotchas:** none.
+- **Gotchas:** `seed` leaves invoices `extracted` and nothing queues them for matching, so `make metrics` after `make seed` shows no approvals until each one is matched (`test_metrics.py` does it with `run_match`). Seeded invoices skip extraction, so their cost is n/a.
 
 ### `backend/tests/`
 
@@ -177,9 +181,10 @@ Tumpak is a three-way-match accounts payable tool for a Philippine distributor. 
 
 ## Root files
 
-- `Makefile` - `up`, `down`, `migrate`, `seed`
+- `Makefile` - `up`, `down`, `migrate`, `seed`, `metrics`
+- `backend/metrics_before.toml` - the client's "before" numbers (estimates, with a note each) for `make metrics`
 - `docker-compose.dev.yml` - Postgres, Redis (both bound to 127.0.0.1), the worker, and n8n on 127.0.0.1:5678 behind the opt-in `email` profile
-- `.env.example` - copy to `.env`; database, Redis, extractor, LLM API key, `JWT_SECRET` and `SENTRY_DSN` settings
+- `.env.example` - copy to `.env`; database, Redis, extractor, LLM API key and per-token prices, `JWT_SECRET` and `SENTRY_DSN` settings
 - `backend/pyproject.toml`, `backend/uv.lock` - dependencies (uv)
 - `frontend/package.json`, `frontend/package-lock.json` - frontend dependencies and scripts (`dev`, `build`, `test`)
 - `frontend/.env.example` - `VITE_API_URL`
@@ -205,7 +210,8 @@ Tumpak is a three-way-match accounts payable tool for a Philippine distributor. 
 - Upload: `main.upload_invoice` → `main._ingest` → `ingest.ingest_pdf` → queue `extract_invoice`.
 - Login: `main.login` → `auth.login` → JWT; every other call → `auth.current_user` → `Reviewer` / `Admin` → its `tenant_id` into `review`, `ingest` or `imports`.
 - Email: n8n workflow → `main.ingest_email` (`X-API-Key` → `auth.require_api_key` gives the tenant) → `main._ingest` → same path as upload, with `source='email'` and the sender.
-- Worker: `extract_invoice` → `extraction_job.run_extraction` → if `extracted`, `match_job.run_match` → `matching.match_invoice`.
+- Worker: `extract_invoice` → `extraction_job.run_extraction` (each LLM call → `llm_calls`) → if `extracted`, `match_job.run_match` → `matching.match_invoice`.
+- Metrics: `make metrics` → `scripts.metrics_report` → `invoice_metrics` view (over `invoices`, `decisions`, `audit_log`, `llm_calls`, `source_documents`) + `metrics_before.toml`.
 - Receipts: `main.import_receipts_csv` → `imports.import_receipts` commits → queue `rematch_invoice` per waiting invoice → `run_match`.
 - Review: `main` endpoints → `review.*` (sync, FastAPI runs them in a thread) → `match_job._load_po` for the detail's PO and receipts; `review.decide` → `status.transition` + `audit.write_audit`.
 - Cron: `sweep_invoices` every 5 minutes → `sweeper.sweep` → queue `extract_invoice` for re-queued invoices.
@@ -227,8 +233,9 @@ Tumpak is a three-way-match accounts payable tool for a Philippine distributor. 
 - New LLM provider? `llm_extractor.py` and `extraction.get_extractor`.
 - New screen or panel? `frontend/src/`, a route in `main.tsx`, the call in `api.ts`.
 - New log line? `structlog.get_logger()` with ids, statuses and error types as fields, never invoice content.
+- New headline number? A new migration that replaces the `invoice_metrics` view, a row in `METRICS` in `scripts/metrics_report.py`, and its "before" in `metrics_before.toml`.
 - New reason code? Also add its sentence to `GENERIC` (and `fromDetail` if it has details) in `frontend/src/format.ts`.
 
 ---
 
-Last verified: 2026-11-09T12:46:51+08:00 at `695d5e7` plus the uncommitted stage 11 batch on `feat/stage-11-hardening`.
+Last verified: 2026-11-09T17:05:09+08:00 at `86c7158` plus the uncommitted stage 12 batch on `feat/stage-12-metrics`.

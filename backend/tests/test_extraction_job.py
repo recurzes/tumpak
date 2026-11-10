@@ -7,10 +7,12 @@ from arq import Retry
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.domain import Draft
 from app.extraction import FAKE_DRAFT, FakeExtractor
 from app.extraction_job import run_extraction
 from app.ingest import DEMO_TENANT_NAME, ingest_pdf
-from app.models import AuditLog, Invoice, InvoiceLine, Vendor
+from app.llm_extractor import ExtractionError, usage
+from app.models import AuditLog, Invoice, InvoiceLine, LlmCall, Vendor
 from app.storage import DiskStorage
 from app.worker import MAX_TRIES, extract_invoice
 from tests.factories import demo_tenant, make_pdf, make_tenant
@@ -21,9 +23,29 @@ INVOICE_NUMBER = json.loads(FAKE_DRAFT)["invoice_number"]
 
 
 class RecordingExtractor(FakeExtractor):
-    def extract(self, text: str) -> str:
+    def extract(self, text: str) -> Draft:
         self.text = text
         return super().extract(text)
+
+
+PRICED = usage("claude-test", 2_000, 1_000, (Decimal(5), Decimal(25)))
+
+
+class PricedExtractor(FakeExtractor):
+    def extract(self, text: str) -> Draft:
+        return Draft(text=self.draft, usage=PRICED)
+
+
+class BilledButUnusableExtractor(FakeExtractor):
+    """The provider answered and charged, then stopped early."""
+
+    def extract(self, text: str) -> Draft:
+        raise ExtractionError("stopped early: max_tokens", PRICED)
+
+
+def _calls(engine, invoice_id: int) -> list[LlmCall]:
+    with Session(engine) as session:
+        return session.scalars(select(LlmCall).where(LlmCall.invoice_id == invoice_id)).all()
 
 
 def _make_tenant(engine, vendor: Vendor | None = None) -> int:
@@ -78,6 +100,32 @@ def test_uploaded_pdf_ends_extracted_with_fields_and_lines(engine, storage, know
         line = session.scalars(select(InvoiceLine)).one()
         assert (line.line_number, line.sku, line.amount) == (1, "SKU-1001", Decimal("1000.00"))
     assert _audit(engine, invoice_id) == [{"status": "processing"}, {"status": "extracted"}]
+
+
+def test_processing_an_invoice_records_its_tokens_and_cost(engine, storage, known_vendor):
+    invoice_id = _upload(engine, storage)
+
+    run_extraction(engine, storage, PricedExtractor(), invoice_id)
+
+    [call] = _calls(engine, invoice_id)
+    # 2,000 input tokens at $5 per million plus 1,000 output tokens at $25 per million.
+    assert (call.model, call.input_tokens, call.output_tokens) == ("claude-test", 2_000, 1_000)
+    assert call.cost_usd == Decimal("0.035")
+    assert call.tenant_id == _demo_tenant_id(engine)
+
+
+def test_every_billed_attempt_is_recorded_including_retries(engine, storage, known_vendor):
+    invoice_id = _upload(engine, storage)
+    ctx = {"engine": engine, "storage": storage, "extractor": BilledButUnusableExtractor()}
+
+    for job_try in range(1, MAX_TRIES):
+        with pytest.raises(Retry):
+            asyncio.run(extract_invoice({**ctx, "job_try": job_try}, invoice_id))
+    asyncio.run(extract_invoice({**ctx, "job_try": MAX_TRIES}, invoice_id))
+
+    assert len(_calls(engine, invoice_id)) == MAX_TRIES
+    with Session(engine) as session:
+        assert session.get(Invoice, invoice_id).status == "extraction_failed"
 
 
 def test_pii_is_stripped_before_the_text_reaches_the_extractor(engine, storage, known_vendor):
