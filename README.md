@@ -100,5 +100,6 @@ The end-to-end check runs the 50 fake invoices through a deployed site and check
 - `docs/csv-formats.md`: PO and receipt CSV columns
 - `docs/deploy.md`, `docs/backups.md`: running it in production
 - `docs/demo-script.md`: the 3-minute demo
+- `docs/local-demo.md`: full local setup with a real extractor, the 50-invoice test batch, and a local demo
 - `docs/failure-drills.md`: what breaks and how it recovers
 - `notes/codebase-map.md`: where everything is in the code

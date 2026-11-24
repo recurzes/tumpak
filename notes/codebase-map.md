@@ -211,6 +211,7 @@ Tumpak is a three-way-match accounts payable tool for a Philippine distributor. 
 - `docs/deploy.md` - local prod run, Dokploy, cloudflared, first login, the live 50-invoice check, n8n in production
 - `docs/backups.md` - nightly backup, restore test, full restore
 - `docs/demo-script.md` - the 3-minute demo, cost-figure warning, rehearsal log
+- `docs/local-demo.md` - local setup on Windows/PowerShell with a real extractor: which process reads `.env` vs the shell, the E2E tenant + `e2e_batch` against `http://127.0.0.1:8000`, tests, a local demo shot list, troubleshooting (port 5432 clash, worker not recreated)
 - `deploy/backup.sh` - `pg_dump`, row counts and a tarball of the PDFs into `backups/<stamp>/`, then `rclone copy` to `$RCLONE_REMOTE`; keeps 7 days. Run from the repo root on the VM by cron
 - `deploy/restore-test.sh` - restores a backup into `tumpak_restore_test`, checks each table has at least the counted rows and every uploaded PDF is in the tarball, drops it
 - `deploy/count-rows.sql` - `table|rows` for every table, shared by both scripts
@@ -252,4 +253,4 @@ Tumpak is a three-way-match accounts payable tool for a Philippine distributor. 
 
 ---
 
-Last verified: 2026-11-10T17:47:19+08:00 at `271d705` plus the uncommitted stage 13 batch on `chore/stage-13-ship`.
+Last verified: 2026-11-24T15:17:16+08:00 at `164f814` (run instructions, root files and `docs/` rechecked while writing `docs/local-demo.md`; domain sections last fully checked 2026-11-10 at `271d705`).
