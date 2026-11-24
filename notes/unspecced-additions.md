@@ -2,6 +2,23 @@
 
 Newest first.
 
+### Local setup and demo guide (`docs/local-demo.md`)
+
+- **Timestamp:** 2026-11-24T15:17:25+08:00
+- **Commit:** `114032e` (message: "docs: add local setup and demo guide")
+- **Branch:** `chore/stage-13-ship`
+- **PR / Issue:** none
+- **Requested by:** user in chat (for a portfolio demo video)
+- **Related milestone:** Stage 13 (next to branches 73 README and 74 demo script)
+- **Why it's not in the spec:** Branch 74's demo script targets the live Dokploy site. Nothing specs a full local run with a real extractor and the 50-invoice batch.
+- **What changed:**
+  - `docs/local-demo.md` - prerequisites, which process reads `.env` vs the shell, start steps, E2E tenant + `scripts.e2e_batch` against `http://127.0.0.1:8000`, tests, local shot list, troubleshooting
+  - `README.md` - one link under "More docs"
+  - `notes/codebase-map.md` - entry for the new doc, footer
+- **DB / env / dependency changes:** none
+- **Status:** active
+- **Notes:** Checked locally: stack up, migrations, API `/healthz` and auth, pytest (302 pass, 4 fail without Tesseract), ruff, `npm test`. The paid `e2e_batch` run and `create_user` (interactive password prompt) weren't run.
+
 ### `scripts/add_vendors.py`
 
 - **Timestamp:** 2026-11-10T17:47:19+08:00
