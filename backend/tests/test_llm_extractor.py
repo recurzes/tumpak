@@ -74,6 +74,8 @@ def test_request_goes_to_openrouter_with_the_invoice_schema_required():
     assert sent[0].url.host == "openrouter.ai"
     assert body["response_format"]["json_schema"]["strict"] is True
     assert body["provider"]["require_parameters"] is True
+    # The prompt must allow the date conversion the schema asks for, or literal models copy it.
+    assert "YYYY-MM-DD" in body["messages"][0]["content"]
 
 
 @pytest.mark.parametrize(("make", "body"), PROVIDERS)
