@@ -16,6 +16,7 @@ x-backend: &backend
     LLM_OUTPUT_USD_PER_MTOK: ${LLM_OUTPUT_USD_PER_MTOK:-}
     JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET}
     SENTRY_DSN: ${SENTRY_DSN:-}
+    CORS_ORIGIN: ${CORS_ORIGIN:-}
   volumes:
     # The uploaded PDFs: the source documents behind the audit trail (docs/backups.md).
     - pdfs:/app/storage

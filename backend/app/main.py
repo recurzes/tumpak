@@ -11,6 +11,7 @@ from arq import create_pool
 from arq.connections import RedisSettings
 from fastapi import FastAPI, Form, HTTPException, Query, Request, Response, UploadFile
 from fastapi.concurrency import run_in_threadpool
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import create_engine
@@ -45,6 +46,14 @@ app.state.extractor = get_extractor(app.state.settings)
 # Pre-ping replaces connections Neon dropped while its compute was suspended.
 app.state.engine = create_engine(app.state.settings.database_url, pool_pre_ping=True)
 app.state.storage = DiskStorage(app.state.settings.storage_dir)
+if settings.cors_origin:
+    # Bearer tokens, not cookies, so no credentials mode.
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=[settings.cors_origin],
+        allow_methods=["*"],
+        allow_headers=["Authorization", "Content-Type"],
+    )
 
 
 @app.middleware("http")
