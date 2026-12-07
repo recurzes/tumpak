@@ -10,7 +10,7 @@ This guide runs the whole system on one machine with a real LLM extractor, fills
 - [uv](https://docs.astral.sh/uv/) (it installs Python 3.13 for you)
 - Node 24
 - `make` (optional: every Makefile target is one line you can run by hand)
-- An Anthropic API key, or an OpenAI key and model name. The batch makes about 50 LLM calls.
+- An OpenRouter API key and a model id (e.g. `anthropic/claude-opus-5-5`). The batch makes about 50 LLM calls.
 - Optional: Tesseract on the PATH, needed only for the OCR tests outside Docker
   (`winget install UB-Mannheim.TesseractOCR`). The worker container already has it.
 
@@ -27,10 +27,9 @@ There are two places, because the processes read their settings differently:
 
 | Variable | Set it to | Why |
 |---|---|---|
-| `EXTRACTOR` | `anthropic` (or `openai`) | The worker reads invoices with this. `fake` reads every PDF as the same invoice. |
-| `ANTHROPIC_API_KEY` | your key | Required for `anthropic` |
-| `ANTHROPIC_MODEL` | `claude-opus-5-5` (default) | The model the worker calls |
-| `OPENAI_API_KEY` / `OPENAI_MODEL` | key and model | Only for `EXTRACTOR=openai` |
+| `EXTRACTOR` | `openrouter` | The worker reads invoices with this. `fake` reads every PDF as the same invoice. |
+| `OPENROUTER_API_KEY` | your key | Required for `openrouter` |
+| `OPENROUTER_MODEL` | an OpenRouter model id, e.g. `anthropic/claude-opus-5-5` | The model the worker calls; required, no default |
 | `LLM_INPUT_USD_PER_MTOK` / `LLM_OUTPUT_USD_PER_MTOK` | the model's prices from the provider's price page | Leave them empty and the metrics show cost as n/a |
 | `POSTGRES_PORT` | `5432`, or a free port | Change it if another Postgres already uses 5432 (see Troubleshooting) |
 | `JWT_SECRET`, `SENTRY_DSN` | leave empty | The worker doesn't need them |

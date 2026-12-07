@@ -311,15 +311,15 @@ Newest first. Branch 25 asks for this section, which didn't exist before.
 - **Status changes** set `status_changed_at` (for branch 36) but leave `version` alone. Branch 41 decides what bumps it.
 - **The localhost guard** checks the client address. A proxy on the same machine, such as cloudflared, makes every request look local, so branch 56 must remove the guard before the API is exposed.
 
-### LLM provider: not chosen yet
+### LLM provider: OpenRouter, model not chosen yet
 
-- **Status:** open. Branch 25 isn't finished until this entry names a provider.
-- **Why:** the choice has to come from the numbers, and no API key was available on 2026-10-31, so no real extraction has run. Anthropic and OpenAI adapters both exist.
-- **To finish:** run this for each provider, using the fake samples only, then record both tables and the choice here.
+- **Status:** open. Branch 25 isn't finished until this entry names a model.
+- **Decided 2026-12-07:** one OpenRouter adapter replaces the separate Anthropic and OpenAI adapters, because the user already has an OpenRouter account. Requests require hosts that honour the JSON schema (`provider.require_parameters`).
+- **Why the model is still open:** the choice has to come from the numbers, and no real extraction has run yet.
+- **To finish:** run this for each candidate model, using the fake samples only, then record the tables and the choice here.
   ```
   cd backend
-  EXTRACTOR=anthropic ANTHROPIC_API_KEY=... uv run python -m scripts.accuracy_report
-  EXTRACTOR=openai OPENAI_API_KEY=... OPENAI_MODEL=... uv run python -m scripts.accuracy_report
+  EXTRACTOR=openrouter OPENROUTER_API_KEY=... OPENROUTER_MODEL=<model id> uv run python -m scripts.accuracy_report
   ```
 - **What to compare:** "Passed validation but wrong" first, since those errors reach money logic, then per-field accuracy, then cost.
 

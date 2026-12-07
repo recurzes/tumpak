@@ -49,7 +49,7 @@ npm install
 npm run dev        # http://localhost:5173
 ```
 
-Log in, then upload one of the PDFs in `data/sample_invoices/`. With the default `EXTRACTOR=fake`, every PDF reads as the same sample invoice. Set `EXTRACTOR=anthropic` and `ANTHROPIC_API_KEY` in `.env` to read them for real.
+Log in, then upload one of the PDFs in `data/sample_invoices/`. With the default `EXTRACTOR=fake`, every PDF reads as the same sample invoice. Set `EXTRACTOR=openrouter`, `OPENROUTER_API_KEY` and `OPENROUTER_MODEL` in `.env` to read them for real.
 
 Other useful commands:
 
@@ -69,9 +69,8 @@ Development uses `.env` (from `.env.example`). Production uses the list in `.env
 | `REDIS_URL` | local Redis | ARQ queue (built by compose in production) |
 | `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | `tumpak` | Postgres container. The password is required in production. |
 | `JWT_SECRET` | none | Signs login tokens. Unset means nobody can log in. Required in production. |
-| `EXTRACTOR` | `fake` | `fake`, `anthropic` or `openai`. Anything but fake sends invoice text to that provider. |
-| `ANTHROPIC_API_KEY` / `ANTHROPIC_MODEL` | none / `claude-opus-5-5` | For `EXTRACTOR=anthropic` |
-| `OPENAI_API_KEY` / `OPENAI_MODEL` | none | For `EXTRACTOR=openai` |
+| `EXTRACTOR` | `fake` | `fake` or `openrouter`. Anything but fake sends invoice text to OpenRouter. |
+| `OPENROUTER_API_KEY` / `OPENROUTER_MODEL` | none | For `EXTRACTOR=openrouter`. The model is an OpenRouter id, e.g. `anthropic/claude-opus-5-5` |
 | `LLM_INPUT_USD_PER_MTOK` / `LLM_OUTPUT_USD_PER_MTOK` | none | Token prices for the cost metric. Unset shows cost as n/a. |
 | `SENTRY_DSN` | none | Sends errors (no invoice data) to Sentry. Unset means logs only. |
 | `WEB_PORT` | `8080` | Production only: the host port of the web container, on 127.0.0.1 |

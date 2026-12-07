@@ -6,7 +6,7 @@ decision in seconds, and the numbers show what changed.
 ## Before the demo (not timed)
 
 - [ ] Live site up: `curl https://<host>/healthz` returns 200.
-- [ ] A real extractor is on (`EXTRACTOR=anthropic`), and n8n is running with the workflow active
+- [ ] A real extractor is on (`EXTRACTOR=openrouter`), and n8n is running with the workflow active
       (`docs/deploy.md`, "Email intake on the live system").
 - [ ] The demo tenant has the 50-invoice batch already run (`scripts/e2e_batch.py`), so the
       queue and metrics have data. Log in as that tenant's user in the browser, on the queue.

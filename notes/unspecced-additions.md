@@ -2,6 +2,25 @@
 
 Newest first.
 
+### OpenRouter extractor replaces the Anthropic and OpenAI adapters
+
+- **Timestamp:** 2026-12-07T11:16:52+08:00
+- **Commit:** TODO after your commit (user commits manually)
+- **Branch:** `feat/openrouter-extractor`
+- **PR / Issue:** none
+- **Requested by:** user in chat
+- **Related milestone:** Stage 4 (branch 25, provider choice)
+- **Why it's not in the spec:** The spec left the provider open between Anthropic and OpenAI. The user picked OpenRouter, which neither adapter covered.
+- **What changed:**
+  - `backend/app/llm_extractor.py` - `OpenAIExtractor` renamed `OpenRouterExtractor`, pointed at `https://openrouter.ai/api/v1`, sends `provider.require_parameters: true`; `AnthropicExtractor` removed
+  - `backend/app/config.py` / `extraction.py` - `EXTRACTOR` is `fake` or `openrouter`; `openrouter_api_key`, `openrouter_model` replace the four anthropic/openai settings
+  - `backend/tests/` - tests moved to the OpenRouter adapter
+  - `.env*.example`, `docker-compose.prod.yml`, `README.md`, `docs/` - new env var names
+  - `notes/Tumpak Architecture Spec.md` - provider entry now names OpenRouter
+- **DB / env / dependency changes:** removed package `anthropic`; env vars `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`, `OPENAI_API_KEY`, `OPENAI_MODEL` replaced by `OPENROUTER_API_KEY`, `OPENROUTER_MODEL`
+- **Status:** active
+- **Notes:** `OPENROUTER_MODEL` has no default. Anthropic's server-side refusal fallback is gone with the adapter. Existing `.env` files must be updated by hand.
+
 ### Local setup and demo guide (`docs/local-demo.md`)
 
 - **Timestamp:** 2026-11-24T15:17:25+08:00
@@ -397,8 +416,8 @@ Newest first.
   - `backend/app/llm_extractor.py` - Anthropic requests set `fallbacks: "default"`, so a refused request is retried on another Anthropic model
   - `backend/app/config.py` - `anthropic_model`, `openai_model`
 - **DB / env / dependency changes:** new packages `anthropic`, `openai`; new env vars `ANTHROPIC_MODEL`, `OPENAI_MODEL`
-- **Status:** active
-- **Notes:** `OPENAI_MODEL` has no default, so the model is chosen on purpose rather than guessed. Remove the losing adapter once the provider is chosen.
+- **Status:** reverted
+- **Notes:** `OPENAI_MODEL` has no default, so the model is chosen on purpose rather than guessed. Remove the losing adapter once the provider is chosen. Reverted 2026-12-07 on `feat/openrouter-extractor`: both adapters replaced by one OpenRouter adapter (see the entry at the top).
 
 ### PII stripping also inside the LLM adapter, and for labelled numbers
 

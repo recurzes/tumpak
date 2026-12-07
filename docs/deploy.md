@@ -69,7 +69,7 @@ POs and receipts go in through `POST /api/admin/imports/purchase-orders` and `/r
 Runs the 50 fake invoices through the live site and checks each ends as planted: 42 approved,
 7 exceptions with the planted reason, 1 awaiting a receipt (`NO_RECEIPT`).
 
-1. Set `EXTRACTOR` to `anthropic` or `openai` (with its key) and redeploy. The fake extractor reads
+1. Set `EXTRACTOR` to `openrouter` (with its key and model) and redeploy. The fake extractor reads
    every PDF as the same invoice, so the check can't pass on it. About 50 LLM calls per first run.
 2. Make a tenant kept only for this test, with the fake vendors:
 

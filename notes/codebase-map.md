@@ -4,7 +4,7 @@ Read this before opening code. Fix it in the same change when it's wrong.
 
 ## Project in one paragraph
 
-Tumpak is a three-way-match accounts payable tool for a Philippine distributor. Supplier invoices (PDFs) come in, get read into fields, and are matched against purchase orders and goods receipts. Clean ones are approved by plain code, and the rest go to a reviewer with reason codes. Stack: Python 3.13, FastAPI, SQLAlchemy 2 + Alembic on Postgres 17, ARQ workers on Redis, pymupdf + Tesseract for text, an LLM (Anthropic or OpenAI, `fake` by default) for field extraction; a React review screen in `frontend/` (Vite, TypeScript, TanStack Query, React Router). Run it with `make up` (Postgres, Redis, worker), `make seed`, create a login with `cd backend && uv run python -m scripts.create_user you@example.com --role admin`, then start the API with `JWT_SECRET` set: `cd backend && uv run uvicorn app.main:app --reload` (the `fastapi` CLI isn't installed). Review screen: `cd frontend && npm install && npm run dev`, then open http://localhost:5173. Email intake: `docker compose -f docker-compose.dev.yml --profile email up -d n8n`, see `n8n/README.md`. Tests: `cd backend && uv run pytest` (needs Postgres up; OCR tests need `tesseract` on the PATH) and `cd frontend && npm test`. Production: `docker-compose.prod.yml` (`docs/deploy.md`), deployed with Dokploy behind a cloudflared tunnel; backups in `docs/backups.md`.
+Tumpak is a three-way-match accounts payable tool for a Philippine distributor. Supplier invoices (PDFs) come in, get read into fields, and are matched against purchase orders and goods receipts. Clean ones are approved by plain code, and the rest go to a reviewer with reason codes. Stack: Python 3.13, FastAPI, SQLAlchemy 2 + Alembic on Postgres 17, ARQ workers on Redis, pymupdf + Tesseract for text, an LLM via OpenRouter (`fake` by default) for field extraction; a React review screen in `frontend/` (Vite, TypeScript, TanStack Query, React Router). Run it with `make up` (Postgres, Redis, worker), `make seed`, create a login with `cd backend && uv run python -m scripts.create_user you@example.com --role admin`, then start the API with `JWT_SECRET` set: `cd backend && uv run uvicorn app.main:app --reload` (the `fastapi` CLI isn't installed). Review screen: `cd frontend && npm install && npm run dev`, then open http://localhost:5173. Email intake: `docker compose -f docker-compose.dev.yml --profile email up -d n8n`, see `n8n/README.md`. Tests: `cd backend && uv run pytest` (needs Postgres up; OCR tests need `tesseract` on the PATH) and `cd frontend && npm test`. Production: `docker-compose.prod.yml` (`docs/deploy.md`), deployed with Dokploy behind a cloudflared tunnel; backups in `docs/backups.md`.
 
 ## Domain folders
 
@@ -25,7 +25,7 @@ Tumpak is a three-way-match accounts payable tool for a Philippine distributor. 
   - `ingest.py` - stores an uploaded or emailed PDF and creates a `queued` invoice in the caller's tenant, deduped by file hash within it; `DEMO_TENANT_NAME`
   - `extraction_job.py` - PDF → text → LLM → validated fields → `extracted`; duplicate and unknown-vendor checks; `_record_call` writes each LLM call's tokens and cost to `llm_calls`
   - `extraction.py` - `Extractor` protocol (returns a `Draft`: text plus `LlmUsage`), `FakeExtractor` ($0 usage), `get_extractor` (passes the per-token prices)
-  - `llm_extractor.py` - Anthropic and OpenAI extractors with a JSON schema; `usage()` prices tokens; `ExtractionError.usage` is set when the provider billed for an unusable answer
+  - `llm_extractor.py` - OpenRouter extractor (OpenAI SDK, OpenRouter base URL) with a JSON schema that hosts must honour; `usage()` prices tokens; `ExtractionError.usage` is set when the provider billed for an unusable answer
   - `extraction_validation.py` - parses the LLM draft and cross-checks the sums
   - `pdf_text.py` - text layer first, OCR (Tesseract) when a page has under 100 characters
   - `pii.py` - strips emails and phone numbers before text reaches an LLM
@@ -253,4 +253,4 @@ Tumpak is a three-way-match accounts payable tool for a Philippine distributor. 
 
 ---
 
-Last verified: 2026-11-24T15:17:16+08:00 at `164f814` (run instructions, root files and `docs/` rechecked while writing `docs/local-demo.md`; domain sections last fully checked 2026-11-10 at `271d705`).
+Last verified: 2026-12-07T11:16:52+08:00 at `a36404a` (LLM extractor moved to OpenRouter; run instructions, root files and `docs/` rechecked while writing `docs/local-demo.md`; domain sections last fully checked 2026-11-10 at `271d705`).
