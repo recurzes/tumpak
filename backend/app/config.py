@@ -27,3 +27,6 @@ class Settings(BaseSettings):
     token_hours: int = 8
     # Unset means errors go to the logs only.
     sentry_dsn: str | None = None
+    # The review screen's origin when it's hosted apart from the API, e.g.
+    # https://tumpak.pages.dev. Unset means same-origin only (nginx proxies /api).
+    cors_origin: str | None = None

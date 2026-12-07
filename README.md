@@ -73,6 +73,7 @@ Development uses `.env` (from `.env.example`). Production uses the list in `.env
 | `OPENROUTER_API_KEY` / `OPENROUTER_MODEL` | none | For `EXTRACTOR=openrouter`. The model is an OpenRouter id, e.g. `anthropic/claude-opus-5-5` |
 | `LLM_INPUT_USD_PER_MTOK` / `LLM_OUTPUT_USD_PER_MTOK` | none | Token prices for the cost metric. Unset shows cost as n/a. |
 | `SENTRY_DSN` | none | Sends errors (no invoice data) to Sentry. Unset means logs only. |
+| `CORS_ORIGIN` | none | The review screen's origin when hosted apart from the API (e.g. Cloudflare Pages), no trailing slash. That build then needs `VITE_API_URL` set to the API's public URL. |
 | `WEB_PORT` | `8080` | Production only: the host port of the web container, on 127.0.0.1 |
 
 An empty value counts as unset.

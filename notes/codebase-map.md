@@ -12,7 +12,7 @@ Tumpak is a three-way-match accounts payable tool for a Philippine distributor. 
 
 - **Purpose:** the whole backend: API, worker jobs, matching engine, database models.
 - **Contents:**
-  - `main.py` - FastAPI app: `/healthz`, `/auth/login`, `/me`, `/invoices/upload`, `/ingest/email`, `/admin/imports/purchase-orders`, `/admin/imports/receipts`, `/admin/api-keys`, and the review API (`GET /invoices`, `/invoices/counts`, `GET /invoices/{id}`, `/{id}/document`, `/{id}/audit`, `POST /{id}/approve`, `/{id}/reject`, `GET /exports/approved.csv`, `/exports/audit.csv`). Each route takes a `Reviewer`, `Admin` or `ApiKeyTenant` parameter and passes its `tenant_id` on; `_ingest`, the PDF check and dedupe shared by upload and email; `request_log` middleware (one JSON line per request, `X-Request-ID`)
+  - `main.py` - FastAPI app: `/healthz`, `/auth/login`, `/me`, `/invoices/upload`, `/ingest/email`, `/admin/imports/purchase-orders`, `/admin/imports/receipts`, `/admin/api-keys`, and the review API (`GET /invoices`, `/invoices/counts`, `GET /invoices/{id}`, `/{id}/document`, `/{id}/audit`, `POST /{id}/approve`, `/{id}/reject`, `GET /exports/approved.csv`, `/exports/audit.csv`). Each route takes a `Reviewer`, `Admin` or `ApiKeyTenant` parameter and passes its `tenant_id` on; `_ingest`, the PDF check and dedupe shared by upload and email; `request_log` middleware (one JSON line per request, `X-Request-ID`); CORS middleware only when `CORS_ORIGIN` is set
   - `auth.py` - argon2 passwords, `login()`, JWTs, `require_reviewer` / `require_admin` (the `Reviewer` / `Admin` types), API keys (`create_api_key`, `require_api_key`)
   - `worker.py` - ARQ worker: `extract_invoice` (extract then match), `rematch_invoice`, and the `sweep_invoices` cron every 5 minutes
   - `observability.py` - `setup()`: structlog JSON logs, and Sentry when `SENTRY_DSN` is set; `scrub()` and `SENTRY_OPTIONS` keep invoice data out of Sentry
@@ -193,7 +193,7 @@ Tumpak is a three-way-match accounts payable tool for a Philippine distributor. 
 - `backend/Dockerfile` - API, worker and migrate image (includes Tesseract, code copied in; the dev worker mounts `backend/` over it)
 - `backend/.dockerignore`, `frontend/.dockerignore` - keep `.venv`, `storage`, tests, `node_modules` out of images
 - `docker-compose.prod.yml` - production: Redis, one-shot `migrate` (alembic, every deploy), API, worker, `web`, and n8n behind `COMPOSE_PROFILES=email`. Health checks on all; only `web` is published, on `127.0.0.1:${WEB_PORT}`. No Postgres service: the database is Neon, via the required `DATABASE_URL`. Volumes `pdfs` (`/app/storage`), `redis_data`, `n8n_data`
-- `.env.prod.example` - every production variable; `DATABASE_URL` (Neon direct string) and `JWT_SECRET` are required
+- `.env.prod.example` - every production variable; `DATABASE_URL` (Neon direct string) and `JWT_SECRET` are required; `CORS_ORIGIN` only when the review screen is hosted elsewhere (Cloudflare Pages)
 - `frontend/Dockerfile`, `frontend/nginx.conf` - builds the screen and serves it with nginx; `/api/` and `/healthz` proxy to `api:8000`, re-resolved every 10s so a recreated API container is found
 - `backend/alembic.ini` - Alembic config
 - `ruff.toml`, `.pre-commit-config.yaml`, `.editorconfig` - lint and format

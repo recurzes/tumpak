@@ -2,6 +2,24 @@
 
 Newest first.
 
+### CORS for a review screen hosted on Cloudflare Pages
+
+- **Timestamp:** 2026-12-07T13:18:04+08:00
+- **Commit:** TODO after your commit (user commits manually)
+- **Branch:** `feat/pages-cors`
+- **PR / Issue:** none
+- **Requested by:** user in chat
+- **Related milestone:** Stage 13 (branch 69 serves the review screen from nginx in the prod compose)
+- **Why it's not in the spec:** The spec serves the review screen and the API from one origin through nginx. The user hosts the review screen on Cloudflare Pages, so the browser calls the API cross-origin.
+- **What changed:**
+  - `backend/app/config.py` - optional `cors_origin` setting
+  - `backend/app/main.py` - `CORSMiddleware` for that one origin, only when set; no credentials mode (bearer tokens)
+  - `docker-compose.prod.yml`, `.env.prod.example`, `README.md` - `CORS_ORIGIN`
+  - `notes/codebase-map.md` - `main.py` and `.env.prod.example` lines
+- **DB / env / dependency changes:** optional prod env var `CORS_ORIGIN`; the Pages build needs `VITE_API_URL` (already existed)
+- **Status:** active
+- **Notes:** One origin only, so Pages preview URLs (`<hash>.<project>.pages.dev`) are refused. The `web` service is still in the prod compose and unused when Pages hosts the screen.
+
 ### Production database on Neon instead of a Postgres container
 
 - **Timestamp:** 2026-12-07T12:01:56+08:00
