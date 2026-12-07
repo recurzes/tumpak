@@ -1,8 +1,9 @@
 # Backups
 
-Two things must survive losing the VM:
+Two things must survive losing the VM or the database:
 
-- **The Postgres database**: invoices, decisions and the audit log.
+- **The Neon database**: invoices, decisions and the audit log. Neon keeps its own history for
+  point-in-time restore, but only for a short window on the free plan, and only inside Neon.
 - **The `pdfs` volume**: the original invoice PDFs. They're the source documents behind every
   audit row, so a database without them can't prove anything.
 
@@ -16,11 +17,15 @@ doesn't count.
 
 | File | What |
 |---|---|
-| `tumpak.dump` | `pg_dump -Fc` of the database |
+| `tumpak.dump` | `pg_dump -Fc` of the Neon database |
 | `counts.txt` | rows per table, counted just before the dump |
 | `pdfs.tar.gz` | the whole `storage/` folder from the API container |
 
 The last 7 days are kept on the VM (`KEEP_DAYS`), and every backup is copied to `$RCLONE_REMOTE`.
+
+The script reads `DATABASE_URL` from the running `api` container, so the stack must be up. It runs
+`psql` and `pg_dump` in a throwaway `postgres:17-alpine` container. That client must be at least the
+Neon project's Postgres version (17, see `docs/deploy.md`).
 
 ## Set up (once, on the VM)
 
@@ -52,8 +57,8 @@ If `RCLONE_REMOTE` is unset, the script still backs up but warns that the copy i
 
 ## Restore test (do it after setup, then monthly)
 
-Restores a backup into a scratch database `tumpak_restore_test` on the same Postgres server,
-checks it, then drops it. Production data isn't touched.
+Restores a backup into a throwaway local `postgres:17-alpine` container on the VM, checks it, then
+removes the container. Neon isn't touched.
 
 ```sh
 sh deploy/restore-test.sh /var/backups/tumpak/20261110-020000
@@ -77,21 +82,37 @@ ok    all 50 uploaded PDFs are in pdfs.tar.gz
 Restore test passed.
 ```
 
-## Restoring for real (the VM is gone)
+## Restoring for real
 
-1. Deploy the stack on the new machine (`docs/deploy.md`) with the same `.env` values. Let
-   `migrate` run, then stop the API and worker so nothing writes:
-   `docker compose ... stop api worker`.
+### The VM is gone (Neon is fine)
+
+The database survives on Neon; only the PDFs need restoring.
+
+1. Deploy the stack on the new machine (`docs/deploy.md`) with the same environment values,
+   including the same `DATABASE_URL`.
 2. Pull the latest backup: `rclone copy r2:tumpak-backups/<stamp> ./restore`.
-3. Replace the empty database with the dump:
-
-   ```sh
-   docker compose ... exec -T postgres sh -c 'dropdb -U "$POSTGRES_USER" "$POSTGRES_DB" && createdb -U "$POSTGRES_USER" "$POSTGRES_DB"'
-   docker compose ... exec -T postgres sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --no-owner --exit-on-error' < restore/tumpak.dump
-   ```
-4. Put the PDFs back:
+3. Put the PDFs back:
    `docker compose ... run --rm -T --no-deps api sh -c 'tar xzf - -C /app' < restore/pdfs.tar.gz`
-5. `docker compose ... start api worker`, then check `/healthz` and open an invoice's PDF.
+4. Check `/healthz` and open an invoice's PDF.
 
-Anything after the backup's timestamp is lost: invoices uploaded or decided since then must be
-re-sent or re-decided.
+PDFs uploaded after the backup's timestamp are missing; those invoices must be re-sent.
+
+### The database is lost or damaged
+
+1. Inside Neon's history window: in the Neon console, restore the branch to a time before the damage
+   (**Branches → Restore**). Nothing else changes, since `DATABASE_URL` stays the same.
+2. Outside it, restore the dump into an empty Neon database:
+   - Stop writers: `docker compose ... stop api worker`.
+   - In the Neon console, create a new empty database (or a new project on Postgres 17), and
+     copy its direct connection string.
+   - Restore into it from the VM. The string goes in the environment, not on the command line:
+
+     ```sh
+     export RESTORE_URL='postgresql://...new database...'
+     docker run --rm -i -e RESTORE_URL postgres:17-alpine sh -c 'pg_restore -d "$RESTORE_URL" --no-owner --no-privileges --exit-on-error' < restore/tumpak.dump
+     ```
+   - Put that string in Dokploy as `DATABASE_URL` and redeploy. `migrate` finds the schema already
+     at head and does nothing.
+
+Anything after the restore point or the dump's timestamp is lost: invoices uploaded or decided since
+then must be re-sent or re-decided.

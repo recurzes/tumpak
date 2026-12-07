@@ -4,7 +4,7 @@ Read this before opening code. Fix it in the same change when it's wrong.
 
 ## Project in one paragraph
 
-Tumpak is a three-way-match accounts payable tool for a Philippine distributor. Supplier invoices (PDFs) come in, get read into fields, and are matched against purchase orders and goods receipts. Clean ones are approved by plain code, and the rest go to a reviewer with reason codes. Stack: Python 3.13, FastAPI, SQLAlchemy 2 + Alembic on Postgres 17, ARQ workers on Redis, pymupdf + Tesseract for text, an LLM via OpenRouter (`fake` by default) for field extraction; a React review screen in `frontend/` (Vite, TypeScript, TanStack Query, React Router). Run it with `make up` (Postgres, Redis, worker), `make seed`, create a login with `cd backend && uv run python -m scripts.create_user you@example.com --role admin`, then start the API with `JWT_SECRET` set: `cd backend && uv run uvicorn app.main:app --reload` (the `fastapi` CLI isn't installed). Review screen: `cd frontend && npm install && npm run dev`, then open http://localhost:5173. Email intake: `docker compose -f docker-compose.dev.yml --profile email up -d n8n`, see `n8n/README.md`. Tests: `cd backend && uv run pytest` (needs Postgres up; OCR tests need `tesseract` on the PATH) and `cd frontend && npm test`. Production: `docker-compose.prod.yml` (`docs/deploy.md`), deployed with Dokploy behind a cloudflared tunnel; backups in `docs/backups.md`.
+Tumpak is a three-way-match accounts payable tool for a Philippine distributor. Supplier invoices (PDFs) come in, get read into fields, and are matched against purchase orders and goods receipts. Clean ones are approved by plain code, and the rest go to a reviewer with reason codes. Stack: Python 3.13, FastAPI, SQLAlchemy 2 + Alembic on Postgres 17, ARQ workers on Redis, pymupdf + Tesseract for text, an LLM via OpenRouter (`fake` by default) for field extraction; a React review screen in `frontend/` (Vite, TypeScript, TanStack Query, React Router). Run it with `make up` (Postgres, Redis, worker), `make seed`, create a login with `cd backend && uv run python -m scripts.create_user you@example.com --role admin`, then start the API with `JWT_SECRET` set: `cd backend && uv run uvicorn app.main:app --reload` (the `fastapi` CLI isn't installed). Review screen: `cd frontend && npm install && npm run dev`, then open http://localhost:5173. Email intake: `docker compose -f docker-compose.dev.yml --profile email up -d n8n`, see `n8n/README.md`. Tests: `cd backend && uv run pytest` (needs Postgres up; OCR tests need `tesseract` on the PATH) and `cd frontend && npm test`. Production: `docker-compose.prod.yml` (`docs/deploy.md`), deployed with Dokploy behind a cloudflared tunnel, with the database on Neon (`DATABASE_URL`); backups in `docs/backups.md`.
 
 ## Domain folders
 
@@ -192,8 +192,8 @@ Tumpak is a three-way-match accounts payable tool for a Philippine distributor. 
 - `frontend/.env.example` - `VITE_API_URL`
 - `backend/Dockerfile` - API, worker and migrate image (includes Tesseract, code copied in; the dev worker mounts `backend/` over it)
 - `backend/.dockerignore`, `frontend/.dockerignore` - keep `.venv`, `storage`, tests, `node_modules` out of images
-- `docker-compose.prod.yml` - production: Postgres, Redis, one-shot `migrate` (alembic, every deploy), API, worker, `web`, and n8n behind `COMPOSE_PROFILES=email`. Health checks on all; only `web` is published, on `127.0.0.1:${WEB_PORT}`. Volumes `postgres_data`, `pdfs` (`/app/storage`), `redis_data`, `n8n_data`
-- `.env.prod.example` - every production variable; `POSTGRES_PASSWORD` and `JWT_SECRET` are required
+- `docker-compose.prod.yml` - production: Redis, one-shot `migrate` (alembic, every deploy), API, worker, `web`, and n8n behind `COMPOSE_PROFILES=email`. Health checks on all; only `web` is published, on `127.0.0.1:${WEB_PORT}`. No Postgres service: the database is Neon, via the required `DATABASE_URL`. Volumes `pdfs` (`/app/storage`), `redis_data`, `n8n_data`
+- `.env.prod.example` - every production variable; `DATABASE_URL` (Neon direct string) and `JWT_SECRET` are required
 - `frontend/Dockerfile`, `frontend/nginx.conf` - builds the screen and serves it with nginx; `/api/` and `/healthz` proxy to `api:8000`, re-resolved every 10s so a recreated API container is found
 - `backend/alembic.ini` - Alembic config
 - `ruff.toml`, `.pre-commit-config.yaml`, `.editorconfig` - lint and format
@@ -212,8 +212,8 @@ Tumpak is a three-way-match accounts payable tool for a Philippine distributor. 
 - `docs/backups.md` - nightly backup, restore test, full restore
 - `docs/demo-script.md` - the 3-minute demo, cost-figure warning, rehearsal log
 - `docs/local-demo.md` - local setup on Windows/PowerShell with a real extractor: which process reads `.env` vs the shell, the E2E tenant + `e2e_batch` against `http://127.0.0.1:8000`, tests, a local demo shot list, troubleshooting (port 5432 clash, worker not recreated)
-- `deploy/backup.sh` - `pg_dump`, row counts and a tarball of the PDFs into `backups/<stamp>/`, then `rclone copy` to `$RCLONE_REMOTE`; keeps 7 days. Run from the repo root on the VM by cron
-- `deploy/restore-test.sh` - restores a backup into `tumpak_restore_test`, checks each table has at least the counted rows and every uploaded PDF is in the tarball, drops it
+- `deploy/backup.sh` - `pg_dump` of Neon (URL read from the `api` container, run in a throwaway `postgres:17-alpine`), row counts and a tarball of the PDFs into `backups/<stamp>/`, then `rclone copy` to `$RCLONE_REMOTE`; keeps 7 days. Run from the repo root on the VM by cron
+- `deploy/restore-test.sh` - restores a backup into a throwaway local Postgres container (never Neon), checks each table has at least the counted rows and every uploaded PDF is in the tarball, removes it
 - `deploy/count-rows.sql` - `table|rows` for every table, shared by both scripts
 - `notes/` - specs, roadmap, per-branch backend specs, this map, the unspecced-additions log
 - `n8n/` - `email-intake.json` (IMAP test inbox → one item per PDF attachment → `POST /ingest/email`, no credentials in it) and a README with setup steps; mounted read-only at `/workflows` in the n8n container
@@ -253,4 +253,4 @@ Tumpak is a three-way-match accounts payable tool for a Philippine distributor. 
 
 ---
 
-Last verified: 2026-12-07T11:16:52+08:00 at `a36404a` (LLM extractor moved to OpenRouter; run instructions, root files and `docs/` rechecked while writing `docs/local-demo.md`; domain sections last fully checked 2026-11-10 at `271d705`).
+Last verified: 2026-12-07T12:01:56+08:00 at `07ac458` (production database moved to Neon; LLM extractor moved to OpenRouter; run instructions, root files and `docs/` rechecked while writing `docs/local-demo.md`; domain sections last fully checked 2026-11-10 at `271d705`).

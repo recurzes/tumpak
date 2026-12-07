@@ -1,14 +1,43 @@
 # Deploy
 
-The production stack is `docker-compose.prod.yml`: Postgres, Redis, a one-shot `migrate`, the API,
-the worker, and `web` (nginx serving the built review screen and proxying `/api` to the API). Only
-`web` is published, on the VM's `127.0.0.1:${WEB_PORT}` (default 8080). The cloudflared tunnel is
-the only way in from the internet.
+The production stack is `docker-compose.prod.yml`: Redis, a one-shot `migrate`, the API, the
+worker, and `web` (nginx serving the built review screen and proxying `/api` to the API). The
+database is a Neon Postgres project outside the stack, reached through `DATABASE_URL`. Only `web` is
+published, on the VM's `127.0.0.1:${WEB_PORT}` (default 8080). The cloudflared tunnel is the only
+way in from the internet.
+
+## Set up the Neon database (once)
+
+1. At console.neon.tech, create a project:
+   - **Postgres version 17.** The backup scripts use a Postgres 17 client, which can't dump a newer
+     server.
+   - **Region nearest the VM** (e.g. AWS Singapore for an Oracle VM in Asia). Each page runs several
+     queries, so a distant database slows every page.
+2. Open **Connect**, keep the default branch and database (`neondb`), and turn **Connection
+   pooling off**. Copy the string. It looks like:
+
+   ```
+   postgresql://neondb_owner:<password>@ep-xxx.ap-southeast-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require
+   ```
+
+   Use the direct string, not the `-pooler` one. The app opens only a few connections, and
+   migrations run more safely without the pooler in between.
+3. That string is `DATABASE_URL`. Treat it like a password. Don't create tables by hand: `migrate`
+   builds the schema on the first deploy.
+4. Optional: make a second Neon branch (e.g. `dev`) for trying the stack locally, so tests never
+   touch production data.
+
+Neon's free plan suspends the database after a few minutes idle. The first request after that waits
+a moment while it wakes. The API and worker re-check pooled connections (`pool_pre_ping`), so a
+suspend doesn't cause errors.
+
+Neon holds every invoice, PO and decision, so it's a third party like the LLM provider and Sentry.
+Tell the client's owner before real documents go in.
 
 ## Run the production stack on your own machine first
 
 ```sh
-cp .env.prod.example .env.prod      # fill in POSTGRES_PASSWORD and JWT_SECRET
+cp .env.prod.example .env.prod      # fill in DATABASE_URL (a Neon dev branch) and JWT_SECRET
 docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build --wait
 curl http://127.0.0.1:8080/healthz  # {"status":"ok"}
 ```
@@ -20,10 +49,12 @@ with a user made as in "First login" below.
 
 1. In Dokploy, create a project, then **Create Service → Compose**.
 2. Source: this Git repository and branch. Compose path: `./docker-compose.prod.yml`.
-3. **Environment** tab: paste the variables from `.env.prod.example` with real values. Dokploy writes
-   them to a `.env` file next to the compose file, which compose reads for `${...}`.
-4. **Deploy.** Every deploy rebuilds the images and runs `migrate` (`alembic upgrade head`) before
-   the API and worker start. If a migration fails, the API isn't started; read the `migrate` logs.
+3. **Environment** tab: paste the variables from `.env.prod.example` with real values, including
+   Neon's `DATABASE_URL`. Dokploy writes them to a `.env` file next to the compose file, which
+   compose reads for `${...}`.
+4. **Deploy.** Every deploy rebuilds the images and runs `migrate` (`alembic upgrade head`) against
+   Neon before the API and worker start. If a migration fails, the API isn't started; read the
+   `migrate` logs. A connection error there usually means a wrong `DATABASE_URL`.
 5. On the VM: `curl http://127.0.0.1:8080/healthz` returns `{"status":"ok"}`.
 
 The VM is likely ARM (Ampere). Every image used builds or pulls for ARM, so nothing changes.
@@ -109,5 +140,5 @@ Then follow `n8n/README.md` from step 3, with two changes: run the import with
 ## Updating
 
 Push to the branch Dokploy watches and press Deploy (or turn on auto-deploy). Volumes
-(`postgres_data`, `pdfs`, `redis_data`, `n8n_data`) survive redeploys. Back them up as in
-`docs/backups.md`.
+(`pdfs`, `redis_data`, `n8n_data`) survive redeploys, and the database lives on Neon. Back up the
+database and the PDFs as in `docs/backups.md`.
