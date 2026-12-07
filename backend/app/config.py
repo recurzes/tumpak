@@ -13,11 +13,10 @@ class Settings(BaseSettings):
     redis_url: str = "redis://localhost:6379/0"
     # Relative to where the API and worker start, which is `backend/` for both.
     storage_dir: Path = Path("storage")
-    extractor: Literal["fake", "anthropic", "openai"] = "fake"
-    anthropic_api_key: str | None = None
-    anthropic_model: str = "claude-opus-5-5"
-    openai_api_key: str | None = None
-    openai_model: str | None = None
+    extractor: Literal["fake", "openrouter"] = "fake"
+    openrouter_api_key: str | None = None
+    # An OpenRouter model id such as `anthropic/claude-opus-5-5`; no default, so it's chosen.
+    openrouter_model: str | None = None
     # USD per million tokens for the configured model, used to estimate each call's cost.
     # Unset means tokens are still recorded but the cost is left empty.
     llm_input_usd_per_mtok: Decimal | None = None

@@ -40,7 +40,7 @@ Last run: 2026-11-09, branch `feat/stage-11-hardening`. All four passed, 10 runs
 
 **What we break:** every call to the provider times out.
 
-**How:** the real Anthropic extractor with an HTTP transport that always raises a read timeout.
+**How:** the real OpenRouter extractor with an HTTP transport that always raises a read timeout.
 
 **Result:** passed. Each of the 4 job attempts makes 2 calls (the SDK retries once), so 8 calls in all, then the invoice ends `extraction_failed`. No match result, no decision, and `approved` never appears in its audit trail. It shows in the Failed tab (`GET /invoices?status=extraction_failed`) and in the red count in the queue header.
 

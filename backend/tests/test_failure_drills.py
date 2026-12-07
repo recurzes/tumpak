@@ -26,7 +26,7 @@ from app.worker import MAX_TRIES, extract_invoice
 from tests.factories import auth_header, demo_tenant, make_invoice, make_pdf, make_user, make_vendor
 from tests.test_extraction_job import VENDOR_NAME
 from tests.test_ingest import FakeQueue
-from tests.test_llm_extractor import make_anthropic
+from tests.test_llm_extractor import make_openrouter
 
 
 @pytest.fixture
@@ -160,7 +160,7 @@ def test_drill_62_llm_timeouts_end_in_failed_tab_never_approved(engine, storage,
         calls.append(request)
         raise httpx2.ReadTimeout("timed out", request=request)
 
-    extractor = make_anthropic(always_times_out)
+    extractor = make_openrouter(always_times_out)
     invoice_id = ingest_pdf(engine, storage, tenant_id, make_pdf("Invoice. " * 20), "upload")[0]
 
     for job_try in range(1, MAX_TRIES):

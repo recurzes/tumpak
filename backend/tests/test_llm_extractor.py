@@ -2,30 +2,16 @@ import json
 import logging
 from decimal import Decimal
 
-import anthropic
 import httpx2
 import openai
 import pytest
 
 from app.extraction import FAKE_DRAFT
 from app.extraction_validation import validate_extraction
-from app.llm_extractor import AnthropicExtractor, ExtractionError, OpenAIExtractor
+from app.llm_extractor import ExtractionError, OpenRouterExtractor
 
 SECRET_TEXT = "Invoice INV-SECRET-77 from Lihim Trading, total 123,456.78"
 TEXT_WITH_CONTACTS = f"{SECRET_TEXT}, juan@lihim.example, 0917 123 4567"
-
-
-def anthropic_body(text=FAKE_DRAFT, stop_reason="end_turn"):
-    return {
-        "id": "msg_1",
-        "type": "message",
-        "role": "assistant",
-        "model": "claude-opus-5-5",
-        "content": [{"type": "text", "text": text}],
-        "stop_reason": stop_reason,
-        "stop_sequence": None,
-        "usage": {"input_tokens": 1, "output_tokens": 1},
-    }
 
 
 def openai_body(text=FAKE_DRAFT, finish_reason="stop"):
@@ -45,18 +31,12 @@ def openai_body(text=FAKE_DRAFT, finish_reason="stop"):
     }
 
 
-def make_anthropic(handler):
-    transport = httpx2.MockTransport(handler)
-    client = anthropic.DefaultHttpxClient(transport=transport)
-    return AnthropicExtractor("test-key", "claude-opus-5-5", http_client=client)
-
-
-def make_openai(handler):
+def make_openrouter(handler):
     client = openai.DefaultHttpxClient(transport=httpx2.MockTransport(handler))
-    return OpenAIExtractor("test-key", "test-model", http_client=client)
+    return OpenRouterExtractor("test-key", "test-model", http_client=client)
 
 
-PROVIDERS = [(make_anthropic, anthropic_body), (make_openai, openai_body)]
+PROVIDERS = [(make_openrouter, openai_body)]
 
 
 @pytest.mark.parametrize(("make", "body"), PROVIDERS)
@@ -81,31 +61,19 @@ def test_contact_details_never_reach_the_provider_but_values_do(make, body):
     assert "123,456.78" in sent[0]
 
 
-def test_anthropic_request_carries_the_invoice_schema_and_the_refusal_fallback():
+def test_request_goes_to_openrouter_with_the_invoice_schema_required():
     sent = []
 
     def handler(request):
         sent.append(request)
-        return httpx2.Response(200, json=anthropic_body())
-
-    make_anthropic(handler).extract(SECRET_TEXT)
-
-    body = json.loads(sent[0].content)
-    assert body["output_config"]["format"]["schema"]["required"][0] == "invoice_number"
-    assert body["fallbacks"] == "default"
-    assert "server-side-fallback-2026-07-01" in sent[0].headers["anthropic-beta"]
-
-
-def test_openai_request_carries_the_invoice_schema():
-    sent = []
-
-    def handler(request):
-        sent.append(json.loads(request.content))
         return httpx2.Response(200, json=openai_body())
 
-    make_openai(handler).extract(SECRET_TEXT)
+    make_openrouter(handler).extract(SECRET_TEXT)
 
-    assert sent[0]["response_format"]["json_schema"]["strict"] is True
+    body = json.loads(sent[0].content)
+    assert sent[0].url.host == "openrouter.ai"
+    assert body["response_format"]["json_schema"]["strict"] is True
+    assert body["provider"]["require_parameters"] is True
 
 
 @pytest.mark.parametrize(("make", "body"), PROVIDERS)
@@ -134,10 +102,8 @@ def test_second_attempt_can_succeed(make, body):
 @pytest.mark.parametrize(
     ("make", "response_body"),
     [
-        (make_anthropic, anthropic_body(stop_reason="refusal")),
-        (make_anthropic, anthropic_body(stop_reason="max_tokens")),
-        (make_openai, openai_body(finish_reason="length")),
-        (make_openai, openai_body(text=None, finish_reason="content_filter")),
+        (make_openrouter, openai_body(finish_reason="length")),
+        (make_openrouter, openai_body(text=None, finish_reason="content_filter")),
     ],
 )
 def test_unfinished_answer_is_an_error_rather_than_a_draft(make, response_body):
@@ -153,9 +119,8 @@ def test_unfinished_answer_is_an_error_rather_than_a_draft(make, response_body):
 @pytest.mark.parametrize(
     ("make", "body", "tokens"),
     [
-        (make_anthropic, anthropic_body, {"input_tokens": 3_000, "output_tokens": 2_000}),
         (
-            make_openai,
+            make_openrouter,
             openai_body,
             {"prompt_tokens": 3_000, "completion_tokens": 2_000, "total_tokens": 5_000},
         ),
