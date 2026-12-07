@@ -11,10 +11,15 @@ stamp=$(date +%Y%m%d-%H%M%S)
 out="$BACKUP_DIR/$stamp"
 mkdir -p "$out"
 
+# The database is on Neon: use the URL the API runs with, and a throwaway Postgres client whose
+# major version is at least the Neon project's. `-e DATABASE_URL` keeps the password out of `ps`.
+DATABASE_URL=$($COMPOSE exec -T api printenv DATABASE_URL)
+export DATABASE_URL
+pg_client() { docker run --rm -i -e DATABASE_URL postgres:17-alpine sh -c "$1"; }
+
 # Counted just before the dump. The app never deletes rows, so the dump holds at least these.
-$COMPOSE exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -At -v ON_ERROR_STOP=1' \
-    < deploy/count-rows.sql > "$out/counts.txt"
-$COMPOSE exec -T postgres sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > "$out/tumpak.dump"
+pg_client 'psql "$DATABASE_URL" -At -v ON_ERROR_STOP=1' < deploy/count-rows.sql > "$out/counts.txt"
+pg_client 'pg_dump "$DATABASE_URL" -Fc' > "$out/tumpak.dump"
 $COMPOSE exec -T api sh -c 'tar czf - -C /app storage' > "$out/pdfs.tar.gz"
 echo "Backed up to $out"
 
