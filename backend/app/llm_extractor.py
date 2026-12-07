@@ -2,7 +2,6 @@ import logging
 from decimal import Decimal
 from typing import Any
 
-import anthropic
 import openai
 
 from app.domain import Draft, LlmUsage
@@ -15,10 +14,9 @@ Prices = tuple[Decimal, Decimal]
 # At 60 seconds that stays under the 10 minutes after which branch 36 re-queues a stuck invoice.
 TIMEOUT_SECONDS = 60.0
 MAX_RETRIES = 1
-MAX_TOKENS = 16000
+OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
 
-# At DEBUG the SDKs can log whole requests, which would put the invoice text in the logs.
-logging.getLogger("anthropic").setLevel(logging.INFO)
+# At DEBUG the SDK can log whole requests, which would put the invoice text in the logs.
 logging.getLogger("openai").setLevel(logging.INFO)
 
 _MONEY = {"type": "string", "description": "Plain decimal, no commas or currency, e.g. 80000.00"}
@@ -92,50 +90,7 @@ def _user_message(text: str) -> str:
     return f"<invoice_text>\n{strip_pii(text)}\n</invoice_text>"
 
 
-class AnthropicExtractor:
-    def __init__(
-        self, api_key: str, model: str, http_client: Any = None, prices: Prices | None = None
-    ) -> None:
-        self.model = model
-        self.prices = prices
-        self.client = anthropic.Anthropic(
-            api_key=api_key,
-            timeout=TIMEOUT_SECONDS,
-            max_retries=MAX_RETRIES,
-            http_client=http_client,
-        )
-
-    def extract(self, text: str) -> Draft:
-        try:
-            response = self.client.beta.messages.create(
-                model=self.model,
-                max_tokens=MAX_TOKENS,
-                betas=["server-side-fallback-2026-07-01"],
-                fallbacks="default",
-                system=SYSTEM_PROMPT,
-                output_config={
-                    "effort": "medium",
-                    "format": {"type": "json_schema", "schema": INVOICE_SCHEMA},
-                },
-                messages=[{"role": "user", "content": _user_message(text)}],
-            )
-        except anthropic.APIError as error:
-            raise ExtractionError(f"Anthropic call failed: {type(error).__name__}") from None
-
-        # The model that answered, which a fallback can make differ from the one asked for.
-        used = usage(
-            response.model,
-            response.usage.input_tokens,
-            response.usage.output_tokens,
-            self.prices,
-        )
-        if response.stop_reason != "end_turn":
-            raise ExtractionError(f"Anthropic stopped early: {response.stop_reason}", used)
-        text = next(block.text for block in response.content if block.type == "text")
-        return Draft(text=text, usage=used)
-
-
-class OpenAIExtractor:
+class OpenRouterExtractor:
     def __init__(
         self, api_key: str, model: str, http_client: Any = None, prices: Prices | None = None
     ) -> None:
@@ -143,6 +98,7 @@ class OpenAIExtractor:
         self.prices = prices
         self.client = openai.OpenAI(
             api_key=api_key,
+            base_url=OPENROUTER_BASE_URL,
             timeout=TIMEOUT_SECONDS,
             max_retries=MAX_RETRIES,
             http_client=http_client,
@@ -160,9 +116,11 @@ class OpenAIExtractor:
                     "type": "json_schema",
                     "json_schema": {"name": "invoice", "schema": INVOICE_SCHEMA, "strict": True},
                 },
+                # Route only to hosts that honour response_format, so the schema is never dropped.
+                extra_body={"provider": {"require_parameters": True}},
             )
         except openai.OpenAIError as error:
-            raise ExtractionError(f"OpenAI call failed: {type(error).__name__}") from None
+            raise ExtractionError(f"OpenRouter call failed: {type(error).__name__}") from None
 
         used = usage(
             response.model,
@@ -172,5 +130,5 @@ class OpenAIExtractor:
         )
         choice = response.choices[0]
         if choice.finish_reason != "stop" or not choice.message.content:
-            raise ExtractionError(f"OpenAI stopped early: {choice.finish_reason}", used)
+            raise ExtractionError(f"OpenRouter stopped early: {choice.finish_reason}", used)
         return Draft(text=choice.message.content, usage=used)

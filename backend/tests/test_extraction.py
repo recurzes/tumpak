@@ -7,7 +7,7 @@ from pydantic import ValidationError
 from app.config import Settings
 from app.extraction import FakeExtractor, get_extractor
 from app.extraction_validation import validate_extraction
-from app.llm_extractor import AnthropicExtractor, OpenAIExtractor
+from app.llm_extractor import OpenRouterExtractor
 from app.main import app
 
 
@@ -36,8 +36,9 @@ def test_fake_extractor_returns_the_draft_it_was_given():
 
 def test_configured_prices_reach_the_real_extractor():
     settings = Settings(
-        extractor="anthropic",
-        anthropic_api_key="key",
+        extractor="openrouter",
+        openrouter_api_key="key",
+        openrouter_model="model",
         llm_input_usd_per_mtok="5",
         llm_output_usd_per_mtok="25",
     )
@@ -45,20 +46,17 @@ def test_configured_prices_reach_the_real_extractor():
     assert get_extractor(settings).prices == (Decimal(5), Decimal(25))
 
 
-def test_switch_selects_each_real_extractor():
-    anthropic_settings = Settings(extractor="anthropic", anthropic_api_key="key")
-    openai_settings = Settings(extractor="openai", openai_api_key="key", openai_model="model")
+def test_switch_selects_the_openrouter_extractor():
+    settings = Settings(extractor="openrouter", openrouter_api_key="key", openrouter_model="model")
 
-    assert isinstance(get_extractor(anthropic_settings), AnthropicExtractor)
-    assert isinstance(get_extractor(openai_settings), OpenAIExtractor)
+    assert isinstance(get_extractor(settings), OpenRouterExtractor)
 
 
 @pytest.mark.parametrize(
     "settings",
     [
-        {"extractor": "anthropic", "anthropic_api_key": None},
-        {"extractor": "openai", "openai_api_key": None, "openai_model": "model"},
-        {"extractor": "openai", "openai_api_key": "key", "openai_model": None},
+        {"extractor": "openrouter", "openrouter_api_key": None, "openrouter_model": "model"},
+        {"extractor": "openrouter", "openrouter_api_key": "key", "openrouter_model": None},
     ],
 )
 def test_real_extractor_without_credentials_fails_at_startup(settings):

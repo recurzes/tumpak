@@ -4,7 +4,7 @@ from typing import Protocol
 
 from app.config import Settings
 from app.domain import Draft, LlmUsage
-from app.llm_extractor import AnthropicExtractor, OpenAIExtractor
+from app.llm_extractor import OpenRouterExtractor
 
 FAKE_DRAFT = json.dumps(
     {
@@ -53,12 +53,8 @@ def get_extractor(settings: Settings) -> Extractor:
     prices = None
     if settings.llm_input_usd_per_mtok is not None and settings.llm_output_usd_per_mtok is not None:
         prices = (settings.llm_input_usd_per_mtok, settings.llm_output_usd_per_mtok)
-    if settings.extractor == "anthropic":
-        if not settings.anthropic_api_key:
-            raise ValueError("EXTRACTOR=anthropic needs ANTHROPIC_API_KEY")
-        return AnthropicExtractor(
-            settings.anthropic_api_key, settings.anthropic_model, prices=prices
-        )
-    if not settings.openai_api_key or not settings.openai_model:
-        raise ValueError("EXTRACTOR=openai needs OPENAI_API_KEY and OPENAI_MODEL")
-    return OpenAIExtractor(settings.openai_api_key, settings.openai_model, prices=prices)
+    if not settings.openrouter_api_key or not settings.openrouter_model:
+        raise ValueError("EXTRACTOR=openrouter needs OPENROUTER_API_KEY and OPENROUTER_MODEL")
+    return OpenRouterExtractor(
+        settings.openrouter_api_key, settings.openrouter_model, prices=prices
+    )
