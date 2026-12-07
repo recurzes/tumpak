@@ -2,6 +2,26 @@
 
 Newest first.
 
+### Production database on Neon instead of a Postgres container
+
+- **Timestamp:** 2026-12-07T12:01:56+08:00
+- **Commit:** TODO after your commit (user commits manually)
+- **Branch:** `feat/neon-database`
+- **PR / Issue:** none
+- **Requested by:** user in chat
+- **Related milestone:** Stage 13 (changes branch 69 prod compose and 71 backups)
+- **Why it's not in the spec:** Branch 69 puts Postgres in the production compose with a persistent volume. The user chose a managed Neon database instead.
+- **What changed:**
+  - `docker-compose.prod.yml` - `postgres` service and `postgres_data` volume removed; `DATABASE_URL` is required from the environment; `migrate` no longer waits on Postgres
+  - `backend/app/main.py`, `backend/app/worker.py` - `pool_pre_ping=True`, so connections dropped by Neon's idle suspend are replaced
+  - `deploy/backup.sh` - dumps Neon through a throwaway `postgres:17-alpine` client, URL read from the `api` container
+  - `deploy/restore-test.sh` - restores into a throwaway local Postgres container with `--no-privileges`, never into Neon
+  - `.env.prod.example`, `README.md`, `docs/deploy.md`, `docs/backups.md` - Neon setup, new restore paths
+  - `notes/codebase-map.md` - root files, deploy scripts, footer
+- **DB / env / dependency changes:** prod env var `DATABASE_URL` now required; `POSTGRES_PASSWORD`, `POSTGRES_USER`, `POSTGRES_DB` no longer used in production
+- **Status:** active
+- **Notes:** Neon project must be Postgres 17 (backup client version). Use the direct, non-pooler string. Neon is a third party holding all invoice data: tell the client's owner. An existing production Postgres volume isn't migrated by this change; move data with `pg_dump`/`pg_restore` if there is any.
+
 ### OpenRouter extractor replaces the Anthropic and OpenAI adapters
 
 - **Timestamp:** 2026-12-07T11:16:52+08:00

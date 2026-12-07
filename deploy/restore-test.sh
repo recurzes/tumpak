@@ -1,18 +1,25 @@
 #!/bin/sh
-# Restores a backup into a scratch database next to production, checks every table has at least
-# the rows counted at backup time and every uploaded PDF is in the tarball, then drops it.
+# Restores a backup into a throwaway local Postgres container (Neon is never touched), checks every
+# table has at least the rows counted at backup time and every uploaded PDF is in the tarball, then
+# removes the container.
 # Usage, from the repo root: deploy/restore-test.sh backups/20261110-020000
 set -eu
 
 dir=${1:?usage: deploy/restore-test.sh BACKUP_DIR}
-COMPOSE=${TUMPAK_COMPOSE:-docker compose -f docker-compose.prod.yml}
-pg() { $COMPOSE exec -T postgres sh -c "$1"; }
+scratch=tumpak-restore-test
+pg() { docker exec -i "$scratch" sh -c "$1"; }
 
-pg 'dropdb -U "$POSTGRES_USER" --if-exists tumpak_restore_test && createdb -U "$POSTGRES_USER" tumpak_restore_test'
-trap "pg 'dropdb -U \"\$POSTGRES_USER\" --if-exists tumpak_restore_test'" EXIT
-pg 'pg_restore -U "$POSTGRES_USER" -d tumpak_restore_test --no-owner --exit-on-error' < "$dir/tumpak.dump"
+docker rm -f "$scratch" >/dev/null 2>&1 || true
+docker run -d --name "$scratch" -e POSTGRES_PASSWORD=scratch postgres:17-alpine >/dev/null
+trap 'docker rm -f "$scratch" >/dev/null' EXIT
+# Over TCP: the image's first-boot server listens on the socket only, then restarts.
+until docker exec "$scratch" pg_isready -h 127.0.0.1 -U postgres -q; do sleep 1; done
 
-psql_scratch='psql -U "$POSTGRES_USER" -d tumpak_restore_test -At -v ON_ERROR_STOP=1'
+pg 'createdb -U postgres tumpak_restore_test'
+# Neon's roles and grants don't exist here, so skip owners and privileges.
+pg 'pg_restore -U postgres -d tumpak_restore_test --no-owner --no-privileges --exit-on-error' < "$dir/tumpak.dump"
+
+psql_scratch='psql -U postgres -d tumpak_restore_test -At -v ON_ERROR_STOP=1'
 restored=$(pg "$psql_scratch" < deploy/count-rows.sql)
 failed=0
 while IFS='|' read -r table expected; do

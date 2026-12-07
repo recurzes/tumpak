@@ -42,7 +42,8 @@ setup(settings)
 app = FastAPI(title="Tumpak", lifespan=lifespan)
 app.state.settings = settings
 app.state.extractor = get_extractor(app.state.settings)
-app.state.engine = create_engine(app.state.settings.database_url)
+# Pre-ping replaces connections Neon dropped while its compute was suspended.
+app.state.engine = create_engine(app.state.settings.database_url, pool_pre_ping=True)
 app.state.storage = DiskStorage(app.state.settings.storage_dir)
 
 

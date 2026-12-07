@@ -65,9 +65,9 @@ Development uses `.env` (from `.env.example`). Production uses the list in `.env
 
 | Variable | Default | What |
 |---|---|---|
-| `DATABASE_URL` | local Postgres | Postgres connection (built by compose in production) |
+| `DATABASE_URL` | local Postgres | Postgres connection. Production: Neon's direct connection string, required (`docs/deploy.md`). |
 | `REDIS_URL` | local Redis | ARQ queue (built by compose in production) |
-| `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | `tumpak` | Postgres container. The password is required in production. |
+| `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | `tumpak` | The local dev Postgres container. |
 | `JWT_SECRET` | none | Signs login tokens. Unset means nobody can log in. Required in production. |
 | `EXTRACTOR` | `fake` | `fake` or `openrouter`. Anything but fake sends invoice text to OpenRouter. |
 | `OPENROUTER_API_KEY` / `OPENROUTER_MODEL` | none | For `EXTRACTOR=openrouter`. The model is an OpenRouter id, e.g. `anthropic/claude-opus-5-5` |

@@ -29,7 +29,8 @@ BACKOFF_SECONDS = 5
 
 async def startup(ctx: dict[str, Any]) -> None:
     settings = Settings()
-    ctx["engine"] = create_engine(settings.database_url)
+    # Pre-ping replaces connections Neon dropped while its compute was suspended.
+    ctx["engine"] = create_engine(settings.database_url, pool_pre_ping=True)
     ctx["storage"] = DiskStorage(settings.storage_dir)
     ctx["extractor"] = get_extractor(settings)
 
